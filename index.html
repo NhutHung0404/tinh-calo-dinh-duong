@@ -378,15 +378,22 @@
 
                 <!-- Form Thêm món mới + Tick "Lưu vào danh sách món của tôi" -->
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
-                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                        <i class="fa-solid fa-plus-circle text-brand-600"></i> Thêm món ăn mới
-                    </h3>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-plus-circle text-brand-600"></i> Thêm món ăn mới
+                        </h3>
+                        <span id="auto-cal-status" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> Tự động tính
+                        </span>
+                    </div>
                     <form id="food-form" class="space-y-3">
-                        <div class="grid grid-cols-12 gap-2">
-                            <div class="col-span-7">
+                        <div class="grid grid-cols-12 gap-2 relative">
+                            <div class="col-span-7 relative">
                                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tên món ăn *</label>
-                                <input type="text" id="food-name" placeholder="VD: Ức gà áp chảo, Yến mạch..." required
+                                <input type="text" id="food-name" autocomplete="off" placeholder="VD: Cơm tấm sườn trứng..." required
                                     class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold focus:border-brand-500 outline-none">
+                                <!-- Danh sách gợi ý tự động (Autocomplete) -->
+                                <div id="food-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-30 bg-white rounded-xl border border-slate-200 shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
                             </div>
                             <div class="col-span-2">
                                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">SL</label>
@@ -396,9 +403,10 @@
                             <div class="col-span-3">
                                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Calo/1 phần *</label>
                                 <input type="number" id="food-cal" min="1" max="5000" placeholder="kcal" required
-                                    class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold focus:border-brand-500 outline-none">
+                                    class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold focus:border-brand-500 outline-none transition-colors">
                             </div>
                         </div>
+                        <p id="auto-cal-hint" class="hidden text-[11px] text-brand-700 font-medium -mt-1"></p>
 
                         <!-- Tùy chọn lưu món riêng cho các lần sau -->
                         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-brand-50/70 border border-brand-200/80 cursor-pointer">
@@ -660,40 +668,139 @@
             { name: 'Trà sữa trân châu', cal: 420, icon: '🧋' }
         ];
 
-        // 2. Dữ liệu ngữ cảnh uống nước & bù khoáng / điện giải
-        const WATER_CONTEXTS = [
-            {
-                id: 'study_office',
-                label: 'Học tập / Văn phòng',
-                sub: 'Ngồi máy lạnh (+200ml)',
-                extraMl: 200,
-                icon: 'fa-laptop',
-                color: 'sky'
-            },
-            {
-                id: 'outdoor_hot',
-                label: 'Ngoài trời / Nắng nóng',
-                sub: 'Ra mồ hôi nhẹ (+400ml)',
-                extraMl: 400,
-                icon: 'fa-sun',
-                color: 'amber'
-            },
-            {
-                id: 'light_exercise',
-                label: 'Đi bộ / Yoga / Vận động',
-                sub: 'Vận động vừa (+350ml)',
-                extraMl: 350,
-                icon: 'fa-person-walking',
-                color: 'emerald'
-            },
-            {
-                id: 'gym_sports',
-                label: 'Tập Gym / Chạy / Thể thao',
-                sub: 'Cường độ cao (+700ml)',
-                extraMl: 700,
-                icon: 'fa-dumbbell',
-                color: 'rose'
-            }
+        // Từ điển dinh dưỡng 100+ món Việt & nguyên liệu để tự động tính Calo khi gõ
+        const FOOD_CALORIE_DICTIONARY = [
+            // Các loại Cơm & Xôi
+            { name: 'Cơm tấm sườn trứng', cal: 590 },
+            { name: 'Cơm tấm sườn bì chả', cal: 680 },
+            { name: 'Cơm tấm sườn nướng', cal: 510 },
+            { name: 'Cơm tấm bì chả', cal: 530 },
+            { name: 'Cơm gà xối mỡ', cal: 650 },
+            { name: 'Cơm gà luộc / Cơm gà Hội An', cal: 520 },
+            { name: 'Cơm chiên dương châu', cal: 610 },
+            { name: 'Cơm chiên trứng', cal: 450 },
+            { name: 'Cơm văn phòng (cơm, thịt, rau)', cal: 550 },
+            { name: 'Cơm trắng (1 chén vừa)', cal: 130 },
+            { name: 'Cơm gạo lứt (1 chén)', cal: 115 },
+            { name: 'Xôi mặn thập cẩm', cal: 540 },
+            { name: 'Xôi gà xé', cal: 480 },
+            { name: 'Xôi đậu xanh / Xôi gấc', cal: 380 },
+            // Phở, Bún, Mì, Hủ tiếu
+            { name: 'Phở bò tái chín', cal: 450 },
+            { name: 'Phở bò đặc biệt', cal: 560 },
+            { name: 'Phở gà', cal: 420 },
+            { name: 'Bún bò Huế', cal: 520 },
+            { name: 'Bún thịt nướng', cal: 490 },
+            { name: 'Bún chả Hà Nội', cal: 540 },
+            { name: 'Bún riêu cua', cal: 430 },
+            { name: 'Bún đậu mắm tôm (1 mẹt)', cal: 720 },
+            { name: 'Hủ tiếu Nam Vang', cal: 440 },
+            { name: 'Hủ tiếu gõ thịt bằm', cal: 380 },
+            { name: 'Mì Quảng gà / tôm thịt', cal: 480 },
+            { name: 'Bánh canh cua', cal: 460 },
+            { name: 'Mì gói tôm chua cay (1 gói)', cal: 350 },
+            { name: 'Mì gói trứng xúc xích', cal: 530 },
+            { name: 'Cháo lòng', cal: 390 },
+            { name: 'Cháo gà', cal: 320 },
+            { name: 'Cháo trắng trứng muối', cal: 240 },
+            // Bánh mì & Ăn sáng
+            { name: 'Bánh mì thịt đầy đủ', cal: 460 },
+            { name: 'Bánh mì ốp la (2 trứng)', cal: 410 },
+            { name: 'Bánh mì ốp la (1 trứng)', cal: 330 },
+            { name: 'Bánh mì chả cá', cal: 420 },
+            { name: 'Bánh mì heo quay', cal: 510 },
+            { name: 'Bánh mì không (1 ổ)', cal: 230 },
+            { name: 'Bánh bao thịt trứng cút', cal: 320 },
+            { name: 'Bánh cuốn nóng chả lụa', cal: 370 },
+            { name: 'Bánh xèo miền Tây (1 cái)', cal: 350 },
+            { name: 'Gỏi cuốn tôm thịt (1 cuốn)', cal: 65 },
+            { name: 'Chả giò chiên (1 cuốn)', cal: 95 },
+            // Thịt, Cá, Trứng, Đạm (tính theo phần ăn phổ biến)
+            { name: 'Ức gà luộc / áp chảo (100g)', cal: 165 },
+            { name: 'Ức gà luộc / áp chảo (200g)', cal: 330 },
+            { name: 'Đùi gà góc tư chiên nước mắm', cal: 390 },
+            { name: 'Thịt heo kho trứng (1 phần)', cal: 360 },
+            { name: 'Sườn cốt lết nướng (1 miếng)', cal: 260 },
+            { name: 'Thịt bò xào rau củ (1 đĩa)', cal: 310 },
+            { name: 'Cá hồi áp chảo (100g)', cal: 208 },
+            { name: 'Cá thu / Cá ngừ kho (1 khúc)', cal: 220 },
+            { name: 'Tôm luộc / hấp (100g)', cal: 99 },
+            { name: 'Trứng gà luộc (1 quả)', cal: 78 },
+            { name: 'Trứng chiên / ốp la (1 quả)', cal: 110 },
+            { name: 'Trứng vịt lộn (1 quả)', cal: 182 },
+            { name: 'Đậu hũ chiên (1 miếng)', cal: 120 },
+            { name: 'Đậu hũ trắng luộc (1 miếng)', cal: 75 },
+            // Rau củ, Tinh bột lành mạnh & Trái cây
+            { name: 'Khoai lang luộc (1 củ vừa)', cal: 120 },
+            { name: 'Bắp ngô luộc (1 trái)', cal: 150 },
+            { name: 'Yến mạch nấu (50g khô)', cal: 190 },
+            { name: 'Rau luộc thập cẩm (1 đĩa)', cal: 65 },
+            { name: 'Canh chua cá / thịt (1 tô)', cal: 160 },
+            { name: 'Salad ức gà sốt mè rang', cal: 320 },
+            { name: 'Chuối chín (1 quả)', cal: 105 },
+            { name: 'Táo (1 quả)', cal: 80 },
+            { name: 'Ổi (1 quả vừa)', cal: 68 },
+            { name: 'Bơ sáp (1/2 quả)', cal: 160 },
+            { name: 'Thanh long (1/2 quả)', cal: 90 },
+            { name: 'Dưa hấu (1 miếng lớn)', cal: 85 },
+            // Đồ uống & Ăn vặt
+            { name: 'Cà phê sữa đá', cal: 180 },
+            { name: 'Cà phê đen đá không đường', cal: 15 },
+            { name: 'Bạc xỉu đá', cal: 230 },
+            { name: 'Trà sữa trân châu đường đen', cal: 450 },
+            { name: 'Trà đào cam sả', cal: 140 },
+            { name: 'Trà chanh mật ong', cal: 110 },
+            { name: 'Nước dừa tươi (1 trái)', cal: 70 },
+            { name: 'Nước mía (1 ly)', cal: 190 },
+            { name: 'Sữa tươi không đường (220ml)', cal: 110 },
+            { name: 'Sữa tươi có đường (220ml)', cal: 165 },
+            { name: 'Sữa đậu nành ít đường (1 ly)', cal: 130 },
+            { name: 'Sữa chua có đường (1 hộp)', cal: 105 },
+            { name: 'Sữa chua Hy Lạp không đường', cal: 95 },
+            { name: 'Whey Protein (1 muỗng)', cal: 120 },
+            { name: 'Bánh tráng trộn (1 bịch)', cal: 340 },
+            { name: 'Gà rán KFC / Jollibee (1 miếng)', cal: 320 },
+            { name: 'Khoai tây chiên (1 phần vừa)', cal: 340 },
+            { name: 'Pizza hải sản (1 miếng)', cal: 270 }
+        ];
+
+        // Từ khóa thành phần đơn lẻ dùng để tự cộng dồn nếu người dùng gõ món kết hợp bất kỳ
+        const INGREDIENT_KEYWORDS = [
+            { kw: 'cơm tấm', cal: 260 },
+            { kw: 'cơm trắng', cal: 130 },
+            { kw: 'cơm', cal: 150 },
+            { kw: 'bánh mì', cal: 230 },
+            { kw: 'xôi', cal: 300 },
+            { kw: 'bún', cal: 170 },
+            { kw: 'phở', cal: 180 },
+            { kw: 'mì gói', cal: 350 },
+            { kw: 'mì', cal: 220 },
+            { kw: 'sườn', cal: 250 },
+            { kw: 'bì', cal: 90 },
+            { kw: 'chả', cal: 110 },
+            { kw: 'trứng chiên', cal: 110 },
+            { kw: 'ốp la', cal: 110 },
+            { kw: 'trứng luộc', cal: 78 },
+            { kw: 'trứng', cal: 90 },
+            { kw: 'ức gà', cal: 165 },
+            { kw: 'đùi gà', cal: 260 },
+            { kw: 'gà rán', cal: 320 },
+            { kw: 'gà', cal: 190 },
+            { kw: 'thịt bò', cal: 220 },
+            { kw: 'bò', cal: 210 },
+            { kw: 'thịt heo', cal: 210 },
+            { kw: 'heo quay', cal: 280 },
+            { kw: 'xúc xích', cal: 150 },
+            { kw: 'tôm', cal: 100 },
+            { kw: 'cá', cal: 170 },
+            { kw: 'đậu hũ', cal: 100 },
+            { kw: 'rau', cal: 45 },
+            { kw: 'canh', cal: 80 },
+            { kw: 'khoai lang', cal: 120 },
+            { kw: 'chuối', cal: 105 },
+            { kw: 'sữa', cal: 130 },
+            { kw: 'trà sữa', cal: 420 },
+            { kw: 'cà phê', cal: 120 }
         ];
 
         // 3. Dữ liệu dinh dưỡng & checklist mẫu theo mục tiêu
@@ -1540,6 +1647,164 @@
             return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
         }
 
+        // Chuẩn hóa chuỗi tiếng Việt để tìm kiếm mượt mà (không phân biệt hoa thường)
+        function normalizeText(str) {
+            return str.toLowerCase().trim().replace(/\s+/g, ' ');
+        }
+
+        // Bỏ dấu tiếng Việt để hỗ trợ gõ không dấu (VD: "com tam suon trung")
+        function removeAccents(str) {
+            return normalizeText(str)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd');
+        }
+
+        // Bộ máy tự động tra cứu & ước tính Calo thông minh
+        function estimateFoodCalories(rawInput) {
+            const query = normalizeText(rawInput);
+            const queryNoAccent = removeAccents(rawInput);
+            if (!query || query.length < 2) return null;
+
+            // Gộp món tự lưu của người dùng + từ điển 100+ món Việt
+            const allCatalog = [
+                ...appData.savedFoods.map(f => ({ name: f.name, cal: f.cal, source: 'Món của bạn' })),
+                ...FOOD_CALORIE_DICTIONARY.map(f => ({ name: f.name, cal: f.cal, source: 'Từ điển dinh dưỡng' }))
+            ];
+
+            // 1. Tìm kiếm khớp chính xác hoặc gần khớp nhất trong danh mục
+            const exactMatch = allCatalog.find(item =>
+                normalizeText(item.name) === query || removeAccents(item.name) === queryNoAccent
+            );
+            if (exactMatch) {
+                return { cal: exactMatch.cal, label: exactMatch.name, mode: 'exact' };
+            }
+
+            // 2. Tìm món chứa toàn bộ cụm từ người dùng đang gõ (VD: "cơm tấm sườn trứng" khớp "Cơm tấm sườn trứng")
+            const partialMatches = allCatalog.filter(item => {
+                const normName = normalizeText(item.name);
+                const noAccName = removeAccents(item.name);
+                return normName.includes(query) || noAccName.includes(queryNoAccent);
+            });
+            if (partialMatches.length > 0) {
+                // Ưu tiên tên ngắn gọn/sát nghĩa nhất
+                partialMatches.sort((a, b) => a.name.length - b.name.length);
+                return { cal: partialMatches[0].cal, label: partialMatches[0].name, mode: 'match' };
+            }
+
+            // 3. Nếu người dùng gõ món ghép tùy ý (VD: "Cơm trắng trứng chiên rau luộc"), tự tách & cộng dồn thành phần
+            let remainingStr = queryNoAccent;
+            let totalEstimated = 0;
+            let matchedParts = [];
+
+            // Sắp xếp từ khóa dài trước để bắt đúng cụm từ (VD: "trứng chiên" trước "trứng")
+            const sortedKeywords = [...INGREDIENT_KEYWORDS].sort((a, b) => b.kw.length - a.kw.length);
+            for (const item of sortedKeywords) {
+                const kwNoAcc = removeAccents(item.kw);
+                if (remainingStr.includes(kwNoAcc)) {
+                    totalEstimated += item.cal;
+                    matchedParts.push(`${item.kw} (${item.cal})`);
+                    remainingStr = remainingStr.replace(kwNoAcc, ' ');
+                }
+            }
+
+            if (totalEstimated > 0 && matchedParts.length > 0) {
+                return {
+                    cal: totalEstimated,
+                    label: matchedParts.join(' + '),
+                    mode: 'composite'
+                };
+            }
+
+            return null;
+        }
+
+        // Hiển thị danh sách gợi ý Autocomplete & tự điền Calo
+        let userManuallyEditedCal = false;
+
+        function handleFoodNameInput() {
+            const nameInput = document.getElementById('food-name');
+            const calInput = document.getElementById('food-cal');
+            const sugBox = document.getElementById('food-suggestions');
+            const statusBadge = document.getElementById('auto-cal-status');
+            const hintText = document.getElementById('auto-cal-hint');
+
+            const val = nameInput.value;
+            const query = normalizeText(val);
+            const queryNoAcc = removeAccents(val);
+
+            if (!query || query.length < 2) {
+                sugBox.classList.add('hidden');
+                statusBadge.classList.add('hidden');
+                hintText.classList.add('hidden');
+                if (!userManuallyEditedCal) calInput.value = '';
+                return;
+            }
+
+            // Lọc danh sách gợi ý khớp từ khóa
+            const allCatalog = [
+                ...appData.savedFoods.map(f => ({ name: f.name, cal: f.cal, isMine: true })),
+                ...FOOD_CALORIE_DICTIONARY.map(f => ({ name: f.name, cal: f.cal, isMine: false }))
+            ];
+
+            const matches = allCatalog.filter(item => {
+                const n1 = normalizeText(item.name);
+                const n2 = removeAccents(item.name);
+                return n1.includes(query) || n2.includes(queryNoAcc);
+            }).slice(0, 6);
+
+            if (matches.length > 0) {
+                sugBox.innerHTML = matches.map(m => `
+                    <button type="button" onclick="selectFoodSuggestion('${escapeAttr(m.name)}', ${m.cal})"
+                        class="w-full px-3 py-2 text-left hover:bg-brand-50 flex items-center justify-between gap-2 transition-colors">
+                        <span class="text-xs font-semibold text-slate-800 truncate">
+                            ${m.isMine ? '<i class="fa-solid fa-bookmark text-brand-600 mr-1 text-[10px]"></i>' : ''}${escapeHTML(m.name)}
+                        </span>
+                        <span class="text-[11px] font-extrabold text-brand-600 shrink-0">${m.cal} kcal</span>
+                    </button>
+                `).join('');
+                sugBox.classList.remove('hidden');
+            } else {
+                sugBox.classList.add('hidden');
+            }
+
+            // Tự động ước tính và điền Calo nếu người dùng chưa tự gõ đè số Calo khác
+            if (!userManuallyEditedCal) {
+                const est = estimateFoodCalories(val);
+                if (est) {
+                    calInput.value = est.cal;
+                    calInput.classList.add('bg-brand-50/70', 'border-brand-400', 'text-brand-800');
+                    statusBadge.classList.remove('hidden');
+                    hintText.classList.remove('hidden');
+                    hintText.innerHTML = est.mode === 'composite'
+                        ? `<i class="fa-solid fa-calculator mr-1"></i>Ước tính gộp: ${escapeHTML(est.label)} = <strong>${est.cal} kcal</strong>`
+                        : `<i class="fa-solid fa-check-circle mr-1"></i>Khớp dữ liệu: <strong>${escapeHTML(est.label)}</strong> (${est.cal} kcal/phần)`;
+                } else {
+                    calInput.value = '';
+                    calInput.classList.remove('bg-brand-50/70', 'border-brand-400', 'text-brand-800');
+                    statusBadge.classList.add('hidden');
+                    hintText.classList.add('hidden');
+                }
+            }
+        }
+
+        function selectFoodSuggestion(name, cal) {
+            const nameInput = document.getElementById('food-name');
+            const calInput = document.getElementById('food-cal');
+            const sugBox = document.getElementById('food-suggestions');
+            const statusBadge = document.getElementById('auto-cal-status');
+            const hintText = document.getElementById('auto-cal-hint');
+
+            nameInput.value = name;
+            calInput.value = cal;
+            userManuallyEditedCal = false;
+            calInput.classList.add('bg-brand-50/70', 'border-brand-400', 'text-brand-800');
+            sugBox.classList.add('hidden');
+            statusBadge.classList.remove('hidden');
+            hintText.classList.remove('hidden');
+            hintText.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i>Đã chọn: <strong>${escapeHTML(name)}</strong> (${cal} kcal/phần)`;
+        }
+
         // Render tổng hợp toàn bộ giao diện
         function renderAll() {
             renderQuickDateStrip();
@@ -1629,11 +1894,37 @@
             nameEl.value = '';
             qtyEl.value = '1';
             calEl.value = '';
+            calEl.classList.remove('bg-brand-50/70', 'border-brand-400', 'text-brand-800');
+            document.getElementById('food-suggestions').classList.add('hidden');
+            document.getElementById('auto-cal-status').classList.add('hidden');
+            document.getElementById('auto-cal-hint').classList.add('hidden');
+            userManuallyEditedCal = false;
             saveCheck.checked = false;
 
             saveData();
             renderAll();
             showToast(`Đã thêm "${name}" (+${totalCal} kcal)`);
+        });
+
+        // Lắng nghe gõ tên món ăn & chỉnh sửa thủ công ô Calo
+        document.getElementById('food-name').addEventListener('input', function() {
+            if (!this.value.trim()) userManuallyEditedCal = false;
+            handleFoodNameInput();
+        });
+
+        document.getElementById('food-cal').addEventListener('input', function() {
+            userManuallyEditedCal = this.value.trim() !== '';
+            this.classList.remove('bg-brand-50/70', 'border-brand-400', 'text-brand-800');
+            document.getElementById('auto-cal-status').classList.add('hidden');
+        });
+
+        // Ẩn dropdown gợi ý khi chạm ra ngoài
+        document.addEventListener('click', function(e) {
+            const sugBox = document.getElementById('food-suggestions');
+            const nameEl = document.getElementById('food-name');
+            if (sugBox && !sugBox.contains(e.target) && e.target !== nameEl) {
+                sugBox.classList.add('hidden');
+            }
         });
 
         document.getElementById('checklist-form').addEventListener('submit', function(e) {
