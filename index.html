@@ -2,625 +2,778 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriViet - Tính Calo & Theo Dõi Dinh Dưỡng</title>
-    <!-- Tải Tailwind CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="NutriViet">
+    <meta name="theme-color" content="#10b981">
+    <title>NutriViet Pro - Trợ Lý Dinh Dưỡng & Sức Khỏe</title>
+
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tải Font Inter & Plus Jakarta Sans từ Google Fonts -->
+    <!-- Font Be Vietnam Pro & Inter tối ưu tiếng Việt -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Tải Font Awesome cho biểu tượng trực quan -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
+
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
                     },
                     colors: {
                         brand: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            200: '#bbf7d0',
-                            300: '#86efac',
-                            400: '#4ade80',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                            700: '#15803d',
-                            800: '#166534',
-                            900: '#14532d',
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        aqua: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
                         }
                     }
                 }
             }
         }
     </script>
+
+    <style>
+        /* Tối ưu trải nghiệm cảm ứng Mobile App */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #f1f5f9;
+            overscroll-behavior-y: none;
+        }
+        /* Ẩn thanh cuộn ngang cho dải chọn ngày nhanh */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Vùng an toàn cho iPhone tai thỏ / Dynamic Island */
+        .pb-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 74px);
+        }
+        .bottom-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom, 8px);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.2s ease-out forwards;
+        }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-200 selection:text-brand-900">
+<body class="text-slate-800 antialiased selection:bg-brand-200 selection:text-brand-900">
 
-    <!-- Thông báo nổi (Toast Notification) thay thế alert() -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Toast Thông báo nổi -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-full max-w-[400px] px-4 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Header / Thanh điều hướng trên cùng -->
-    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
-                    <i class="fa-solid fa-leaf text-lg"></i>
+    <!-- Khung App Mobile-First (Căn giữa trên màn hình lớn, tràn viền trên điện thoại) -->
+    <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl shadow-slate-300/60 border-x border-slate-200/70 flex flex-col relative">
+
+        <!-- =========================================================
+             HEADER CỐ ĐỊNH + BỘ CHỌN NGÀY NHANH (DATE STRIP)
+        ========================================================== -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between mb-2.5">
+                <!-- Logo & Tên App -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-teal-600 flex items-center justify-center text-white shadow-sm shadow-brand-500/30">
+                        <i class="fa-solid fa-leaf text-base"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-extrabold text-base text-slate-900 tracking-tight leading-none">Nutri<span class="text-brand-600">Viet</span></h1>
+                            <span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider bg-brand-100 text-brand-700 rounded-md">Pro</span>
+                        </div>
+                        <p id="header-selected-date-text" class="text-[11px] font-semibold text-slate-500 mt-0.5">Hôm nay</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 tracking-tight leading-none">Nutri<span class="text-brand-600">Viet</span></h1>
-                    <p class="text-xs text-slate-500 font-medium mt-0.5">Trợ lý Calo & Sức khỏe cá nhân</p>
+
+                <!-- Nút chọn lịch bất kỳ & Nút Sao lưu -->
+                <div class="flex items-center gap-1.5">
+                    <label title="Chọn ngày trên lịch" class="relative cursor-pointer w-9 h-9 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-600 hover:text-brand-600 flex items-center justify-center transition-colors">
+                        <i class="fa-regular fa-calendar-days text-sm"></i>
+                        <input type="date" id="native-date-picker" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                    </label>
+                    <button onclick="openBackupModal()" title="Sao lưu & Khôi phục dữ liệu" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-600 hover:text-brand-600 flex items-center justify-center transition-colors">
+                        <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+                    </button>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <span id="current-date-badge" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
-                    <i class="fa-regular fa-calendar"></i>
-                    <span id="date-text">Hôm nay</span>
-                </span>
-                <button onclick="resetAllData()" title="Đặt lại toàn bộ dữ liệu" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span class="hidden sm:inline">Đặt lại dữ liệu</span>
-                </button>
+            <!-- Dải 7 ngày gần nhất thao tác 1 chạm -->
+            <div id="quick-date-strip" class="grid grid-cols-7 gap-1 pt-0.5">
+                <!-- Render qua JS -->
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Nội dung chính -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        
-        <!-- Khu vực 1: Nhập thông tin cá nhân & Kết quả chỉ số cơ thể -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
-            
-            <!-- Cột trái: Form nhập chỉ số cơ thể (5 cột) -->
-            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-5">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-sm">
-                                <i class="fa-solid fa-user-gear"></i>
-                            </span>
-                            <h2 class="text-lg font-bold text-slate-900">1. Chỉ số cơ thể của bạn</h2>
+        <!-- =========================================================
+             NỘI DUNG CHÍNH (4 TABS CHUYỂN ĐỔI MƯỢT MÀ)
+        ========================================================== -->
+        <main class="flex-1 px-4 pt-4 pb-safe space-y-4">
+
+            <!-- =====================================================
+                 TAB 1: TỔNG QUAN (CHỈ SỐ CƠ THỂ, CALO & LỜI KHUYÊN)
+            ====================================================== -->
+            <section id="tab-overview" class="tab-view space-y-4 animate-pop">
+                
+                <!-- Card Tóm tắt nhanh trong ngày (Calo & Nước) -->
+                <div class="bg-gradient-to-br from-brand-600 via-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-lg shadow-brand-600/20">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="overview-goal-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-bold">
+                            <i class="fa-solid fa-bullseye"></i> Mục tiêu: Giữ cân
+                        </span>
+                        <span id="overview-date-tag" class="text-[11px] font-medium text-brand-100">Hôm nay</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <!-- Calo đã nạp / Mục tiêu -->
+                        <div class="bg-white/15 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                            <div class="text-[11px] text-brand-100 font-medium flex items-center justify-between">
+                                <span>Calo đã nạp</span>
+                                <i class="fa-solid fa-fire text-amber-300"></i>
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1">
+                                <span id="ov-cal-consumed" class="text-2xl font-extrabold">0</span>
+                                <span class="text-xs text-brand-100">/ <span id="ov-cal-target">2,000</span></span>
+                            </div>
+                            <div class="w-full h-1.5 bg-black/20 rounded-full mt-2 overflow-hidden">
+                                <div id="ov-cal-bar" class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Nước đã uống / Mục tiêu -->
+                        <div class="bg-white/15 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                            <div class="text-[11px] text-brand-100 font-medium flex items-center justify-between">
+                                <span>Nước uống</span>
+                                <i class="fa-solid fa-droplet text-sky-300"></i>
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1">
+                                <span id="ov-water-consumed" class="text-2xl font-extrabold">0</span>
+                                <span class="text-xs text-brand-100">/ <span id="ov-water-target">2,200</span>ml</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-black/20 rounded-full mt-2 overflow-hidden">
+                                <div id="ov-water-bar" class="h-full bg-sky-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <form id="profile-form" class="space-y-4">
-                        <!-- Giới tính -->
+                    <!-- Phân bổ Macros gọn gàng -->
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/15 text-center">
                         <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Giới tính</label>
-                            <div class="grid grid-cols-2 gap-3">
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="gender" value="male" class="peer sr-only" checked>
-                                    <div class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-600 font-medium text-sm peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:font-semibold transition-all">
-                                        <i class="fa-solid fa-mars text-blue-500"></i> Nam
-                                    </div>
-                                </label>
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="gender" value="female" class="peer sr-only">
-                                    <div class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-600 font-medium text-sm peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:font-semibold transition-all">
-                                        <i class="fa-solid fa-venus text-pink-500"></i> Nữ
-                                    </div>
-                                </label>
-                            </div>
+                            <div class="text-[10px] text-brand-100 uppercase font-semibold">Đạm (Protein)</div>
+                            <div class="text-sm font-extrabold"><span id="ov-protein">150</span>g</div>
+                        </div>
+                        <div class="border-x border-white/15">
+                            <div class="text-[10px] text-brand-100 uppercase font-semibold">Tinh bột (Carb)</div>
+                            <div class="text-sm font-extrabold"><span id="ov-carb">200</span>g</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-brand-100 uppercase font-semibold">Chất béo (Fat)</div>
+                            <div class="text-sm font-extrabold"><span id="ov-fat">67</span>g</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Chỉ số cơ thể: BMI, BMR, TDEE -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs text-center">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Chỉ số BMI</span>
+                        <span id="bmi-value" class="text-xl font-extrabold text-slate-900 block my-0.5">22.5</span>
+                        <span id="bmi-badge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700">Bình thường</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs text-center">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">BMR nghỉ ngơi</span>
+                        <span id="bmr-value" class="text-xl font-extrabold text-slate-900 block my-0.5">1,618</span>
+                        <span class="text-[10px] font-medium text-slate-500">kcal/ngày</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs text-center">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">TDEE tiêu hao</span>
+                        <span id="tdee-value" class="text-xl font-extrabold text-slate-900 block my-0.5">2,224</span>
+                        <span class="text-[10px] font-medium text-slate-500">kcal/ngày</span>
+                    </div>
+                </div>
+
+                <!-- Form cập nhật chỉ số cơ thể & Cân nặng ngày đang chọn -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-brand-600"></i> Hồ sơ & Cân nặng ngày này
+                        </h2>
+                        <span class="text-[11px] text-slate-400">Tự động lưu</span>
+                    </div>
+
+                    <form id="profile-form" class="space-y-3">
+                        <!-- Giới tính -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="gender" value="male" class="peer sr-only" checked>
+                                <div class="py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold text-slate-600 peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 transition-all">
+                                    <i class="fa-solid fa-mars text-blue-500 mr-1"></i> Nam
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="gender" value="female" class="peer sr-only">
+                                <div class="py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold text-slate-600 peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 transition-all">
+                                    <i class="fa-solid fa-venus text-pink-500 mr-1"></i> Nữ
+                                </div>
+                            </label>
                         </div>
 
                         <!-- Tuổi, Cân nặng, Chiều cao -->
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="grid grid-cols-3 gap-2">
                             <div>
-                                <label for="age" class="block text-xs font-semibold text-slate-600 mb-1.5">Tuổi</label>
-                                <div class="relative">
-                                    <input type="number" id="age" min="10" max="100" value="25" required
-                                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
-                                </div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tuổi</label>
+                                <input type="number" id="age" min="10" max="100" value="25" required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-brand-500 outline-none">
                             </div>
                             <div>
-                                <label for="weight" class="block text-xs font-semibold text-slate-600 mb-1.5">Cân nặng (kg)</label>
-                                <div class="relative">
-                                    <input type="number" id="weight" min="25" max="250" step="0.1" value="65" required
-                                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
-                                </div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cân nặng (kg)</label>
+                                <input type="number" id="weight" min="25" max="250" step="0.1" value="65" required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-brand-500 outline-none">
                             </div>
                             <div>
-                                <label for="height" class="block text-xs font-semibold text-slate-600 mb-1.5">Chiều cao (cm)</label>
-                                <div class="relative">
-                                    <input type="number" id="height" min="100" max="230" value="170" required
-                                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
-                                </div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Chiều cao (cm)</label>
+                                <input type="number" id="height" min="100" max="230" value="170" required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-brand-500 outline-none">
                             </div>
                         </div>
 
                         <!-- Mức độ vận động -->
                         <div>
-                            <label for="activity" class="block text-xs font-semibold text-slate-600 mb-1.5">Mức độ vận động hàng ngày</label>
-                            <select id="activity" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
-                                <option value="1.2">Ít vận động (Làm văn phòng, ít tập thể dục)</option>
-                                <option value="1.375" selected>Vận động nhẹ (Tập nhẹ 1-3 buổi/tuần)</option>
-                                <option value="1.55">Vận động vừa (Tập vừa phải 3-5 buổi/tuần)</option>
-                                <option value="1.725">Vận động nhiều (Tập nặng 6-7 buổi/tuần)</option>
-                                <option value="1.9">Vận động rất nhiều (Vận động viên, lao động nặng)</option>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mức độ vận động</label>
+                            <select id="activity" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 focus:border-brand-500 outline-none">
+                                <option value="1.2">Ít vận động (Ngồi học / Văn phòng)</option>
+                                <option value="1.375" selected>Vận động nhẹ (1-3 buổi/tuần)</option>
+                                <option value="1.55">Vận động vừa (3-5 buổi/tuần)</option>
+                                <option value="1.725">Vận động nhiều (6-7 buổi/tuần)</option>
+                                <option value="1.9">Vận động rất nặng (Vận động viên)</option>
                             </select>
                         </div>
 
                         <!-- Mục tiêu -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mục tiêu cân nặng của bạn</label>
-                            <div class="grid grid-cols-3 gap-2.5">
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mục tiêu cân nặng</label>
+                            <div class="grid grid-cols-3 gap-2">
                                 <label class="cursor-pointer">
                                     <input type="radio" name="goal" value="lose" class="peer sr-only">
-                                    <div class="text-center p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-800 transition-all">
-                                        <i class="fa-solid fa-arrow-trend-down block text-base mb-1 text-amber-600"></i>
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-800 transition-all">
                                         <span class="block text-xs font-bold">Giảm cân</span>
-                                        <span class="block text-[10px] text-slate-500 mt-0.5">-500 kcal</span>
+                                        <span class="block text-[10px] text-slate-500">-500 kcal</span>
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
                                     <input type="radio" name="goal" value="maintain" class="peer sr-only" checked>
-                                    <div class="text-center p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-800 transition-all">
-                                        <i class="fa-solid fa-scale-balanced block text-base mb-1 text-brand-600"></i>
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-800 transition-all">
                                         <span class="block text-xs font-bold">Giữ cân</span>
-                                        <span class="block text-[10px] text-slate-500 mt-0.5">Cân bằng</span>
+                                        <span class="block text-[10px] text-slate-500">Cân bằng</span>
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
                                     <input type="radio" name="goal" value="gain" class="peer sr-only">
-                                    <div class="text-center p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-800 transition-all">
-                                        <i class="fa-solid fa-arrow-trend-up block text-base mb-1 text-blue-600"></i>
+                                    <div class="text-center py-2 px-1 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-800 transition-all">
                                         <span class="block text-xs font-bold">Tăng cân</span>
-                                        <span class="block text-[10px] text-slate-500 mt-0.5">+500 kcal</span>
+                                        <span class="block text-[10px] text-slate-500">+500 kcal</span>
                                     </div>
                                 </label>
                             </div>
                         </div>
 
-                        <button type="submit" class="w-full mt-2 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-calculator"></i>
-                            <span>Tính Toán & Cập Nhật Chỉ Số</span>
+                        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold py-3 rounded-xl text-xs shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check-circle"></i> Lưu Chỉ Số & Cập Nhật Mục Tiêu
                         </button>
                     </form>
                 </div>
-            </div>
 
-            <!-- Cột phải: Bảng điều khiển kết quả chỉ số & Macros (7 cột) -->
-            <div class="lg:col-span-7 flex flex-col gap-6">
+                <!-- Lời khuyên sức khỏe & Thực phẩm nên dùng -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-heart-pulse text-rose-500"></i> Tư vấn dinh dưỡng hôm nay
+                    </h3>
+                    <div id="advice-box" class="bg-brand-50 border border-brand-200 rounded-xl p-3 text-xs text-brand-900 leading-relaxed">
+                        <!-- Render qua JS -->
+                    </div>
+                    <div class="grid grid-cols-1 gap-2.5 text-xs">
+                        <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3">
+                            <div class="font-bold text-emerald-800 mb-1.5"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Thực phẩm nên ưu tiên:</div>
+                            <ul id="rec-foods" class="space-y-1 text-slate-700 list-disc list-inside"></ul>
+                        </div>
+                        <div class="bg-rose-50/60 border border-rose-200/80 rounded-xl p-3">
+                            <div class="font-bold text-rose-800 mb-1.5"><i class="fa-solid fa-circle-xmark text-rose-600 mr-1"></i> Thực phẩm nên hạn chế:</div>
+                            <ul id="avoid-foods" class="space-y-1 text-slate-700 list-disc list-inside"></ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 TAB 2: BỮA ĂN & MÓN ĂN TỰ LƯU (CUSTOM SAVED FOODS)
+            ====================================================== -->
+            <section id="tab-food" class="tab-view hidden space-y-4 animate-pop">
                 
-                <!-- Card 3 chỉ số chính: BMI, BMR, TDEE -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- BMI -->
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 relative overflow-hidden">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Chỉ số BMI</span>
-                            <span id="bmi-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-700">Bình thường</span>
-                        </div>
-                        <div class="flex items-baseline gap-1.5">
-                            <span id="bmi-value" class="text-3xl font-extrabold text-slate-900">22.5</span>
-                            <span class="text-xs text-slate-500 font-medium">kg/m²</span>
-                        </div>
-                        <p id="bmi-desc" class="text-xs text-slate-500 mt-2">Cân nặng lý tưởng theo chuẩn WHO Châu Á.</p>
-                    </div>
-
-                    <!-- BMR -->
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Chỉ số BMR</span>
-                            <i class="fa-solid fa-fire-flame-simple text-orange-400"></i>
-                        </div>
-                        <div class="flex items-baseline gap-1.5">
-                            <span id="bmr-value" class="text-3xl font-extrabold text-slate-900">1,618</span>
-                            <span class="text-xs text-slate-500 font-medium">kcal/ngày</span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-2">Năng lượng tối thiểu duy trì sự sống khi nghỉ ngơi.</p>
-                    </div>
-
-                    <!-- TDEE -->
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Chỉ số TDEE</span>
-                            <i class="fa-solid fa-bolt text-yellow-500"></i>
-                        </div>
-                        <div class="flex items-baseline gap-1.5">
-                            <span id="tdee-value" class="text-3xl font-extrabold text-slate-900">2,224</span>
-                            <span class="text-xs text-slate-500 font-medium">kcal/ngày</span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-2">Tổng năng lượng cơ thể tiêu hao mỗi ngày.</p>
-                    </div>
-                </div>
-
-                <!-- Card Mục tiêu Calo & Phân bổ Macros -->
-                <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-emerald-600 rounded-2xl p-6 text-white shadow-lg shadow-brand-600/15 flex-1 flex flex-col justify-between">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/15 pb-5">
+                <!-- Thanh tiến trình Calo trong ngày -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-end justify-between mb-2">
                         <div>
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 text-xs font-semibold mb-2">
-                                <i class="fa-solid fa-bullseye"></i>
-                                <span id="goal-label-text">Mục tiêu: Giữ cân ổn định</span>
-                            </div>
-                            <h3 class="text-sm font-medium text-brand-100">Lượng Calo mục tiêu cần nạp mỗi ngày</h3>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <span id="target-calories" class="text-4xl sm:text-5xl font-extrabold tracking-tight">2,224</span>
-                                <span class="text-base font-semibold text-brand-100">kcal / ngày</span>
+                            <span class="text-[11px] font-bold uppercase text-slate-400">Calo nạp (<span id="food-date-label">Hôm nay</span>)</span>
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="food-tab-consumed" class="text-2xl font-extrabold text-brand-600">0</span>
+                                <span class="text-xs font-semibold text-slate-500">/ <span id="food-tab-target">2,224</span> kcal</span>
                             </div>
                         </div>
-
-                        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/15 text-xs space-y-1 sm:max-w-[220px]">
-                            <div class="font-bold text-white flex items-center gap-1.5">
-                                <i class="fa-solid fa-circle-info text-brand-200"></i> Công thức Mifflin-St Jeor
-                            </div>
-                            <p class="text-brand-100 leading-relaxed">Được các chuyên gia dinh dưỡng khuyên dùng vì độ chính xác cao nhất hiện nay.</p>
-                        </div>
-                    </div>
-
-                    <!-- Phân bổ Macros (Protein, Carb, Fat) -->
-                    <div class="pt-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-bold uppercase tracking-wider text-brand-100">Tỷ lệ dinh dưỡng (Macros) gợi ý</span>
-                            <span id="macro-ratio-label" class="text-xs font-medium text-brand-100">30% Đạm • 40% Tinh bột • 30% Béo</span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-3">
-                            <!-- Protein -->
-                            <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                                <div class="flex items-center justify-between text-xs text-brand-100 mb-1">
-                                    <span class="font-semibold">Chất đạm (Protein)</span>
-                                    <span id="protein-pct" class="font-bold text-white">30%</span>
-                                </div>
-                                <div class="text-xl sm:text-2xl font-extrabold text-white"><span id="protein-grams">167</span>g</div>
-                                <div class="text-[11px] text-brand-100 mt-0.5"><span id="protein-kcal">667</span> kcal</div>
-                            </div>
-
-                            <!-- Carbs -->
-                            <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                                <div class="flex items-center justify-between text-xs text-brand-100 mb-1">
-                                    <span class="font-semibold">Tinh bột (Carb)</span>
-                                    <span id="carb-pct" class="font-bold text-white">40%</span>
-                                </div>
-                                <div class="text-xl sm:text-2xl font-extrabold text-white"><span id="carb-grams">222</span>g</div>
-                                <div class="text-[11px] text-brand-100 mt-0.5"><span id="carb-kcal">890</span> kcal</div>
-                            </div>
-
-                            <!-- Fat -->
-                            <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                                <div class="flex items-center justify-between text-xs text-brand-100 mb-1">
-                                    <span class="font-semibold">Chất béo (Fat)</span>
-                                    <span id="fat-pct" class="font-bold text-white">30%</span>
-                                </div>
-                                <div class="text-xl sm:text-2xl font-extrabold text-white"><span id="fat-grams">74</span>g</div>
-                                <div class="text-[11px] text-brand-100 mt-0.5"><span id="fat-kcal">667</span> kcal</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Khu vực 2: Nhật ký thực phẩm & Theo dõi Calo thực tế đã nạp -->
-        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 mb-8">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-sm">
-                        <i class="fa-solid fa-utensils"></i>
-                    </span>
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">2. Nhật ký thực phẩm & Calo thực tế</h2>
-                        <p class="text-xs text-slate-500">Ghi lại các món ăn trong ngày để kiểm soát năng lượng nạp vào</p>
-                    </div>
-                </div>
-
-                <button onclick="clearFoodLog()" class="self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors">
-                    <i class="fa-solid fa-trash-can"></i> Xóa nhật ký hôm nay
-                </button>
-            </div>
-
-            <!-- Thanh tiến trình Calo thực tế vs Mục tiêu -->
-            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 mb-6">
-                <div class="flex flex-wrap items-end justify-between gap-2 mb-2.5">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng Calo đã nạp hôm nay</span>
-                        <div class="flex items-baseline gap-2 mt-0.5">
-                            <span id="consumed-calories" class="text-3xl font-extrabold text-brand-600">0</span>
-                            <span class="text-sm font-semibold text-slate-500">/ <span id="progress-target-calories">2,224</span> kcal</span>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <span id="calories-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700">
+                        <span id="food-tab-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-700">
                             Còn thiếu 2,224 kcal
                         </span>
                     </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+                        <div id="food-tab-bar" class="h-full bg-brand-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
                 </div>
 
-                <!-- Thanh progress bar -->
-                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
-                    <div id="calories-progress-bar" class="h-full bg-brand-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
-                </div>
-
-                <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-2">
-                    <span>0 kcal</span>
-                    <span id="progress-percent-text">0% mục tiêu</span>
-                    <span id="progress-max-label">2,224 kcal</span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Cột trái: Thêm món ăn & Chọn nhanh món Việt (6 cột) -->
-                <div class="lg:col-span-6 space-y-5">
-                    <!-- Chọn nhanh món ăn phổ biến Việt Nam -->
-                    <div>
-                        <div class="flex items-center justify-between mb-2.5">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                                <i class="fa-solid fa-bolt text-amber-500"></i> Chọn nhanh món ăn Việt Nam phổ biến
-                            </label>
-                            <span class="text-[11px] text-slate-400">Nhấn để thêm ngay</span>
-                        </div>
-                        <div id="quick-foods-container" class="flex flex-wrap gap-2">
-                            <!-- Được render bằng JS -->
-                        </div>
+                <!-- Chuyển đổi giữa Món của tôi & Món Việt phổ biến -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl mb-3">
+                        <button type="button" onclick="switchFoodLibrary('my-foods')" id="btn-lib-my" class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-2xs transition-all">
+                            <i class="fa-solid fa-bookmark mr-1"></i> Món của tôi (<span id="my-foods-count">0</span>)
+                        </button>
+                        <button type="button" onclick="switchFoodLibrary('vn-foods')" id="btn-lib-vn" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+                            <i class="fa-solid fa-bowl-food mr-1"></i> Món Việt có sẵn
+                        </button>
                     </div>
 
-                    <!-- Form nhập món ăn tùy chỉnh -->
-                    <form id="food-form" class="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Hoặc tự nhập món ăn của bạn</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                            <div class="sm:col-span-5">
-                                <label for="food-name" class="block text-xs font-medium text-slate-600 mb-1">Tên món ăn</label>
-                                <input type="text" id="food-name" placeholder="VD: Bún chả, Sữa chua..." required
-                                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    <!-- Danh sách Món của tôi (Tự lưu) -->
+                    <div id="lib-my-foods" class="space-y-2">
+                        <!-- Render qua JS -->
+                    </div>
+
+                    <!-- Danh sách Món Việt phổ biến -->
+                    <div id="lib-vn-foods" class="hidden flex flex-wrap gap-2">
+                        <!-- Render qua JS -->
+                    </div>
+                </div>
+
+                <!-- Form Thêm món mới + Tick "Lưu vào danh sách món của tôi" -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-brand-600"></i> Thêm món ăn mới
+                    </h3>
+                    <form id="food-form" class="space-y-3">
+                        <div class="grid grid-cols-12 gap-2">
+                            <div class="col-span-7">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tên món ăn *</label>
+                                <input type="text" id="food-name" placeholder="VD: Ức gà áp chảo, Yến mạch..." required
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold focus:border-brand-500 outline-none">
                             </div>
-                            <div class="sm:col-span-3">
-                                <label for="food-qty" class="block text-xs font-medium text-slate-600 mb-1">Số lượng</label>
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">SL</label>
                                 <input type="number" id="food-qty" min="0.1" max="50" step="0.1" value="1" required
-                                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                                    class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs font-bold text-center focus:border-brand-500 outline-none">
                             </div>
-                            <div class="sm:col-span-4">
-                                <label for="food-cal" class="block text-xs font-medium text-slate-600 mb-1">Calo / 1 phần</label>
+                            <div class="col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Calo/1 phần *</label>
                                 <input type="number" id="food-cal" min="1" max="5000" placeholder="kcal" required
-                                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                                    class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold focus:border-brand-500 outline-none">
                             </div>
                         </div>
-                        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-plus"></i> Thêm vào nhật ký hôm nay
+
+                        <!-- Tùy chọn lưu món riêng cho các lần sau -->
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-brand-50/70 border border-brand-200/80 cursor-pointer">
+                            <input type="checkbox" id="save-to-my-foods" class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span class="text-xs font-semibold text-brand-900">Lưu vào danh sách "Món của tôi" để dùng lại nhanh</span>
+                        </label>
+
+                        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold py-3 rounded-xl text-xs transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-utensils"></i> Thêm vào nhật ký ngày này
                         </button>
                     </form>
                 </div>
 
-                <!-- Cột phải: Danh sách món đã ăn trong ngày (6 cột) -->
-                <div class="lg:col-span-6 flex flex-col">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Danh sách món đã nạp (<span id="food-count">0</span>)</span>
+                <!-- Danh sách món đã ăn trong ngày đang chọn -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-900">Đã ăn trong ngày (<span id="logged-food-count">0</span>)</h3>
+                        <button onclick="clearDayFoodLog()" class="text-[11px] font-semibold text-rose-600 hover:underline">Xóa tất cả</button>
                     </div>
-                    
-                    <div id="food-log-list" class="flex-1 bg-slate-50/70 rounded-xl border border-slate-200/80 p-3 max-h-[340px] overflow-y-auto space-y-2">
-                        <!-- Danh sách món ăn render qua JS -->
+                    <div id="food-log-list" class="space-y-2">
+                        <!-- Render qua JS -->
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- Khu vực 3: Lời khuyên sức khỏe & Checklist mục tiêu -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- Cột trái: Lời khuyên sức khỏe & Gợi ý thực phẩm cá nhân hóa (6 cột) -->
-            <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center gap-2.5 mb-4">
-                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                            <i class="fa-solid fa-heart-pulse"></i>
+            <!-- =====================================================
+                 TAB 3: NƯỚC UỐNG THEO HOẠT ĐỘNG & BÙ KHOÁNG / ĐIỆN GIẢI
+            ====================================================== -->
+            <section id="tab-water" class="tab-view hidden space-y-4 animate-pop">
+                
+                <!-- Card Tiến độ uống nước trong ngày -->
+                <div class="bg-gradient-to-br from-sky-500 via-aqua-600 to-blue-700 rounded-2xl p-5 text-white shadow-lg shadow-sky-500/20">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-100 flex items-center gap-1.5">
+                            <i class="fa-solid fa-glass-water"></i> Mục tiêu nước uống (<span id="water-date-label">Hôm nay</span>)
                         </span>
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900">3. Lời khuyên & Gợi ý thực phẩm</h2>
-                            <p class="text-xs text-slate-500">Cá nhân hóa theo mục tiêu và lượng calo hiện tại</p>
-                        </div>
+                        <span id="water-percent-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/20">0%</span>
                     </div>
 
-                    <!-- Box lời khuyên động -->
-                    <div id="health-advice-box" class="bg-brand-50/80 border border-brand-200 rounded-xl p-4 mb-5">
-                        <div class="flex items-start gap-3">
-                            <div class="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <i class="fa-solid fa-user-doctor text-sm"></i>
-                            </div>
-                            <div>
-                                <h4 id="advice-title" class="text-sm font-bold text-brand-900">Phân tích dinh dưỡng hôm nay</h4>
-                                <p id="advice-content" class="text-xs text-brand-800 mt-1 leading-relaxed">
-                                    Hãy cập nhật chỉ số cơ thể và thêm các món ăn bạn đã dùng để nhận phân tích chi tiết.
-                                </p>
-                            </div>
-                        </div>
+                    <div class="flex items-baseline gap-2 my-1">
+                        <span id="water-current-val" class="text-4xl font-extrabold tracking-tight">0</span>
+                        <span class="text-sm font-semibold text-sky-100">/ <span id="water-target-val">2,275</span> ml</span>
+                    </div>
+                    <p id="water-formula-note" class="text-[11px] text-sky-100 mb-3">Cơ bản (35ml × 65kg = 2,275ml) + Hoạt động (+0ml)</p>
+
+                    <div class="w-full h-3 bg-black/20 rounded-full overflow-hidden p-0.5">
+                        <div id="water-progress-bar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
 
-                    <!-- Hai cột: Thực phẩm nên ăn & Thực phẩm nên hạn chế -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Nên ăn -->
-                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5 mb-3">
-                                <i class="fa-solid fa-circle-check text-emerald-600"></i> Thực phẩm nên ưu tiên
-                            </h4>
-                            <ul id="recommended-foods-list" class="space-y-2 text-xs text-slate-700">
-                                <!-- Render bằng JS -->
-                            </ul>
-                        </div>
-
-                        <!-- Nên hạn chế -->
-                        <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-1.5 mb-3">
-                                <i class="fa-solid fa-circle-xmark text-rose-600"></i> Thực phẩm nên hạn chế
-                            </h4>
-                            <ul id="avoid-foods-list" class="space-y-2 text-xs text-slate-700">
-                                <!-- Render bằng JS -->
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Gợi ý bữa ăn tiếp theo dựa trên calo còn lại -->
-                <div id="next-meal-suggestion" class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                    <span class="font-medium"><i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i>Gợi ý bổ sung:</span>
-                    <span id="next-meal-text" class="font-semibold text-brand-700 text-right">Ức gà áp chảo + Rau luộc (~350 kcal)</span>
-                </div>
-            </div>
-
-            <!-- Cột phải: Checklist mục tiêu tăng/giảm cân hàng ngày (6 cột) -->
-            <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-sm">
-                                <i class="fa-solid fa-list-check"></i>
-                            </span>
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900">4. Checklist mục tiêu mỗi ngày</h2>
-                                <p class="text-xs text-slate-500">Xây dựng thói quen lành mạnh để đạt cân nặng mong muốn</p>
-                            </div>
-                        </div>
-
-                        <button onclick="resetChecklistDefaults()" title="Khôi phục checklist mẫu theo mục tiêu" class="text-xs font-semibold text-brand-600 hover:text-brand-700 hover:underline">
-                            Gợi ý mẫu
+                    <!-- Các nút cộng nhanh lượng nước 1 chạm -->
+                    <div class="grid grid-cols-3 gap-2 mt-4">
+                        <button type="button" onclick="addWater(150)" class="py-2.5 px-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 text-center transition-all">
+                            <i class="fa-solid fa-mug-hot block text-sm mb-0.5"></i>
+                            <span class="block text-xs font-extrabold">+150 ml</span>
+                            <span class="block text-[10px] text-sky-100">Cốc nhỏ</span>
+                        </button>
+                        <button type="button" onclick="addWater(250)" class="py-2.5 px-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 border border-white/30 text-center transition-all">
+                            <i class="fa-solid fa-glass-water block text-sm mb-0.5"></i>
+                            <span class="block text-xs font-extrabold">+250 ml</span>
+                            <span class="block text-[10px] text-sky-100">Ly tiêu chuẩn</span>
+                        </button>
+                        <button type="button" onclick="addWater(500)" class="py-2.5 px-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 text-center transition-all">
+                            <i class="fa-solid fa-bottle-water block text-sm mb-0.5"></i>
+                            <span class="block text-xs font-extrabold">+500 ml</span>
+                            <span class="block text-[10px] text-sky-100">Chai / Bình</span>
                         </button>
                     </div>
 
-                    <!-- Thanh tiến độ hoàn thành Checklist -->
-                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 mb-4">
-                        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                            <span class="text-slate-700">Tiến độ thói quen hôm nay</span>
-                            <span id="checklist-percent" class="text-brand-600">0% (0/0)</span>
-                        </div>
-                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                            <div id="checklist-progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    <!-- Nhập tùy chỉnh hoặc trừ bớt nếu bấm nhầm -->
+                    <div class="flex items-center gap-2 mt-2.5">
+                        <input type="number" id="custom-water-input" placeholder="Nhập ml khác (VD: 330)" min="10" max="3000"
+                            class="flex-1 rounded-xl bg-white/15 border border-white/25 px-3 py-2 text-xs text-white placeholder-sky-100/70 focus:outline-none focus:bg-white/25">
+                        <button type="button" onclick="addCustomWater()" class="px-3.5 py-2 rounded-xl bg-white text-aqua-700 font-bold text-xs hover:bg-sky-50 active:scale-95 transition-all">
+                            + Thêm
+                        </button>
+                        <button type="button" onclick="resetDayWater()" title="Đặt lại nước hôm nay về 0" class="px-3 py-2 rounded-xl bg-black/20 hover:bg-black/30 text-white text-xs transition-all">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chọn bối cảnh / hoạt động trong ngày (Có thể chọn nhiều) -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-person-running text-aqua-600"></i> Hoạt động của bạn hôm nay
+                        </h3>
+                        <span class="text-[10px] font-semibold text-slate-400">Chọn nhiều được</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">Hệ thống tự động cộng thêm lượng nước & tư vấn bù khoáng tương ứng:</p>
+
+                    <div id="water-contexts-grid" class="grid grid-cols-2 gap-2.5">
+                        <!-- Render qua JS -->
+                    </div>
+                </div>
+
+                <!-- Lời khuyên Bù Khoáng, Bù Ion & Điện Giải chuyên sâu -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-bolt"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Tư vấn Bù Khoáng, Ion & Điện Giải</h3>
+                            <p id="electrolyte-subtitle" class="text-[11px] text-slate-500">Cá nhân hóa theo trạng thái hoạt động</p>
                         </div>
                     </div>
 
-                    <!-- Form thêm mục tiêu mới -->
-                    <form id="checklist-form" class="flex gap-2 mb-4">
-                        <input type="text" id="new-task-input" placeholder="Thêm mục tiêu mới (VD: Chạy bộ 3km, Không uống trà sữa...)" required
-                            class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
-                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition-colors shrink-0 flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i> Thêm
+                    <div id="electrolyte-advice-card" class="bg-aqua-50/80 border border-aqua-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-2.5 leading-relaxed">
+                        <!-- Render qua JS -->
+                    </div>
+
+                    <!-- Bảng gợi ý thức uống bù khoáng tự nhiên -->
+                    <div class="space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gợi ý thức uống phù hợp lúc này:</div>
+                        <div id="electrolyte-drinks-list" class="grid grid-cols-1 gap-2">
+                            <!-- Render qua JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 TAB 4: MỤC TIÊU CHECKLIST & LỊCH SỬ NHIỀU NGÀY
+            ====================================================== -->
+            <section id="tab-goals" class="tab-view hidden space-y-4 animate-pop">
+                
+                <!-- Phần 1: Checklist Mục tiêu hàng ngày -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-brand-600"></i> Checklist (<span id="checklist-date-label">Hôm nay</span>)
+                        </h2>
+                        <button onclick="resetChecklistDefaults()" class="text-[11px] font-semibold text-brand-600 hover:underline">
+                            Tải gợi ý mẫu
+                        </button>
+                    </div>
+
+                    <!-- Thanh tiến độ Checklist -->
+                    <div class="mb-3">
+                        <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                            <span>Hoàn thành thói quen</span>
+                            <span id="checklist-percent-text" class="text-brand-600">0% (0/0)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="checklist-bar" class="h-full bg-brand-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Thêm thói quen mới -->
+                    <form id="checklist-form" class="flex gap-2 mb-3">
+                        <input type="text" id="new-task-input" placeholder="Thêm mục tiêu (VD: Chạy 3km, Không trà sữa)..." required
+                            class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-brand-500 outline-none">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0">
+                            + Thêm
                         </button>
                     </form>
 
                     <!-- Danh sách các mục checklist -->
-                    <div id="checklist-items" class="space-y-2 max-h-[270px] overflow-y-auto pr-1">
-                        <!-- Render bằng JS -->
+                    <div id="checklist-items" class="space-y-2">
+                        <!-- Render qua JS -->
                     </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                    <span><i class="fa-solid fa-floppy-disk mr-1"></i> Dữ liệu tự động lưu trên trình duyệt</span>
-                    <button onclick="uncheckAllTasks()" class="hover:text-slate-600 font-medium">Bỏ chọn tất cả</button>
+                <!-- Phần 2: Lịch sử các ngày đã ghi nhận -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Lịch sử ghi chép các ngày
+                            </h2>
+                            <p class="text-[11px] text-slate-500">Chạm vào một ngày bất kỳ để xem lại hoặc chỉnh sửa</p>
+                        </div>
+                        <span id="history-days-count" class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">0 ngày</span>
+                    </div>
+
+                    <div id="history-list" class="space-y-2.5">
+                        <!-- Render qua JS -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- =========================================================
+             THANH ĐIỀU HƯỚNG DƯỚI ĐÁY MÀN HÌNH (BOTTOM NAVIGATION BAR)
+        ========================================================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 bottom-nav-safe px-2 pt-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+            <div class="grid grid-cols-4 gap-1">
+                <button type="button" onclick="switchTab('overview')" data-tab="overview" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-600 font-bold transition-all">
+                    <i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>
+                    <span class="text-[10px]">Tổng quan</span>
+                </button>
+                <button type="button" onclick="switchTab('food')" data-tab="food" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-all">
+                    <i class="fa-solid fa-utensils text-lg mb-0.5"></i>
+                    <span class="text-[10px]">Bữa ăn</span>
+                </button>
+                <button type="button" onclick="switchTab('water')" data-tab="water" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-all">
+                    <i class="fa-solid fa-droplet text-lg mb-0.5"></i>
+                    <span class="text-[10px]">Nước & Khoáng</span>
+                </button>
+                <button type="button" onclick="switchTab('goals')" data-tab="goals" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-all">
+                    <i class="fa-solid fa-calendar-check text-lg mb-0.5"></i>
+                    <span class="text-[10px]">Mục tiêu & LS</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- =========================================================
+             MODAL SAO LƯU & KHÔI PHỤC DỮ LIỆU (JSON EXPORT / IMPORT)
+        ========================================================== -->
+        <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 animate-pop">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-extrabold text-slate-900">Sao lưu & Dữ liệu</h3>
+                    <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Toàn bộ dữ liệu được lưu tự động trên điện thoại của bạn. Bạn có thể tải file sao lưu JSON về máy để chuyển sang thiết bị khác bất cứ lúc nào.
+                </p>
+                <div class="space-y-2.5">
+                    <button onclick="exportDataJSON()" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Tải file sao lưu (.json) về máy
+                    </button>
+                    <label class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Khôi phục từ file (.json)
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importDataJSON(event)">
+                    </label>
+                    <button onclick="resetAllData()" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Xóa toàn bộ dữ liệu đặt lại từ đầu
+                    </button>
                 </div>
             </div>
-
-        </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200/80 py-5 mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>© 2026 <span class="font-semibold text-slate-700">NutriViet</span> — Công cụ tính Calo & Quản lý dinh dưỡng thông minh.</p>
-            <p>Lưu ý: Các chỉ số mang tính chất tham khảo dinh dưỡng khoa học.</p>
         </div>
-    </footer>
 
-    <!-- JavaScript Xử lý Logic Toàn Bộ Ứng Dụng -->
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT LOGIC TOÀN DIỆN (LƯU TRỮ THEO NGÀY, MÓN RIÊNG, NƯỚC & KHOÁNG)
+    ========================================================== -->
     <script>
-        // ==========================================
-        // 1. DỮ LIỆU MẪU & TRẠNG THÁI (STATE)
-        // ==========================================
-        const STORAGE_KEY = 'nutriviet_app_data_v1';
+        const STORAGE_KEY = 'nutriviet_pro_v2';
 
-        // Danh sách món ăn phổ biến Việt Nam có sẵn Calo
-        const VIETNAMESE_QUICK_FOODS = [
+        // 1. Dữ liệu món ăn phổ biến Việt Nam
+        const VIETNAMESE_FOODS = [
             { name: 'Phở bò tái chín', cal: 450, icon: '🍜' },
             { name: 'Cơm tấm sườn bì', cal: 620, icon: '🍛' },
             { name: 'Cơm trắng (1 chén)', cal: 130, icon: '🍚' },
             { name: 'Ức gà luộc (100g)', cal: 165, icon: '🍗' },
             { name: 'Trứng gà luộc (1 quả)', cal: 78, icon: '🥚' },
             { name: 'Bánh mì thịt đầy đủ', cal: 460, icon: '🥖' },
-            { name: 'Trà sữa trân châu (1 ly)', cal: 420, icon: '🧋' },
-            { name: 'Chuối chín (1 quả)', cal: 105, icon: '🍌' },
             { name: 'Bún bò Huế', cal: 520, icon: '🍲' },
             { name: 'Khoai lang luộc (1 củ)', cal: 120, icon: '🍠' },
+            { name: 'Chuối chín (1 quả)', cal: 105, icon: '🍌' },
             { name: 'Sữa tươi không đường', cal: 110, icon: '🥛' },
-            { name: 'Cà phê sữa đá', cal: 180, icon: '☕' }
+            { name: 'Cà phê sữa đá', cal: 180, icon: '☕' },
+            { name: 'Trà sữa trân châu', cal: 420, icon: '🧋' }
         ];
 
-        // Dữ liệu lời khuyên & thực phẩm theo từng mục tiêu
-        const GOAL_NUTRITION_DATA = {
+        // 2. Dữ liệu ngữ cảnh uống nước & bù khoáng / điện giải
+        const WATER_CONTEXTS = [
+            {
+                id: 'study_office',
+                label: 'Học tập / Văn phòng',
+                sub: 'Ngồi máy lạnh (+200ml)',
+                extraMl: 200,
+                icon: 'fa-laptop',
+                color: 'sky'
+            },
+            {
+                id: 'outdoor_hot',
+                label: 'Ngoài trời / Nắng nóng',
+                sub: 'Ra mồ hôi nhẹ (+400ml)',
+                extraMl: 400,
+                icon: 'fa-sun',
+                color: 'amber'
+            },
+            {
+                id: 'light_exercise',
+                label: 'Đi bộ / Yoga / Vận động',
+                sub: 'Vận động vừa (+350ml)',
+                extraMl: 350,
+                icon: 'fa-person-walking',
+                color: 'emerald'
+            },
+            {
+                id: 'gym_sports',
+                label: 'Tập Gym / Chạy / Thể thao',
+                sub: 'Cường độ cao (+700ml)',
+                extraMl: 700,
+                icon: 'fa-dumbbell',
+                color: 'rose'
+            }
+        ];
+
+        // 3. Dữ liệu dinh dưỡng & checklist mẫu theo mục tiêu
+        const GOAL_TEMPLATES = {
             lose: {
-                label: 'Giảm cân lành mạnh',
-                macroRatio: '35% Đạm • 35% Tinh bột • 30% Béo',
+                label: 'Giảm cân',
                 macros: { p: 0.35, c: 0.35, f: 0.30 },
                 recommend: [
-                    'Ức gà, cá hồi, tôm, lòng trắng trứng (giàu đạm giữ cơ)',
-                    'Rau xanh đậm: Bông cải xanh, rau muống, cải bó xôi',
-                    'Tinh bột hấp thu chậm: Gạo lứt, khoai lang, yến mạch',
+                    'Ức gà, cá hồi, tôm, lòng trắng trứng (giữ cơ)',
+                    'Rau xanh đậm: Bông cải xanh, rau muống, cải thìa',
+                    'Tinh bột chậm: Gạo lứt, khoai lang, yến mạch',
                     'Trái cây ít đường: Ổi, táo, bưởi, thanh long'
                 ],
                 avoid: [
-                    'Trà sữa, nước ngọt có gas, nước ép đóng hộp nhiều đường',
-                    'Đồ chiên rán ngập dầu, thức ăn nhanh, da gà/mỡ động vật',
-                    'Bánh ngọt, kẹo, đồ ăn vặt chế biến sẵn vào ban đêm',
-                    'Rượu bia và các đồ uống có cồn làm chậm đốt mỡ'
+                    'Trà sữa, nước ngọt có gas, bánh kẹo ngọt',
+                    'Đồ chiên rán ngập dầu, thức ăn nhanh, mỡ động vật',
+                    'Ăn khuya nhiều tinh bột sau 20:00 tối'
                 ],
-                defaultTasks: [
-                    { id: 1, text: 'Uống đủ 2 - 2.5 lít nước lọc trong ngày', done: false },
-                    { id: 2, text: 'Ăn đủ lượng Protein để giữ cơ khi giảm mỡ', done: false },
-                    { id: 3, text: 'Tập cardio hoặc đi bộ nhanh ít nhất 30 phút', done: false },
-                    { id: 4, text: 'Không ăn vặt hay nạp tinh bột sau 20:00 tối', done: false },
-                    { id: 5, text: 'Ngủ đủ 7 - 8 tiếng để cân bằng hormone', done: false }
+                tasks: [
+                    'Uống đủ lượng nước mục tiêu trong ngày',
+                    'Nạp đủ lượng đạm (Protein) để bảo vệ cơ bắp',
+                    'Đi bộ nhanh hoặc tập Cardio tối thiểu 30 phút',
+                    'Không uống trà sữa / nước ngọt có đường',
+                    'Ngủ đủ 7 - 8 tiếng trước 23:30'
                 ]
             },
             maintain: {
-                label: 'Giữ cân & Sống khỏe',
-                macroRatio: '30% Đạm • 40% Tinh bột • 30% Béo',
+                label: 'Giữ cân',
                 macros: { p: 0.30, c: 0.40, f: 0.30 },
                 recommend: [
-                    'Cân bằng đạm động vật (cá, thịt nạc) và đạm thực vật (đậu hũ)',
-                    'Đa dạng các loại rau củ quả 5 màu sắc mỗi ngày',
-                    'Chất béo tốt từ quả bơ, các loại hạt (hạnh nhân, óc chó), dầu oliu',
-                    'Ngũ cốc nguyên hạt, cơm trắng lượng vừa phải'
+                    'Cân bằng đạm động vật (thịt nạc, cá) và thực vật (đậu hũ)',
+                    'Đa dạng rau củ quả nhiều màu sắc mỗi bữa',
+                    'Chất béo tốt: Quả bơ, hạt hạnh nhân, dầu oliu'
                 ],
                 avoid: [
-                    'Thức ăn quá mặn, nhiều gia vị chế biến sẵn',
-                    'Đồ uống nhiều đường tinh luyện và chất tạo ngọt nhân tạo',
-                    'Thực phẩm đóng hộp chứa nhiều chất bảo quản',
-                    'Bỏ bữa sáng hoặc ăn quá no vào bữa tối muộn'
+                    'Thức ăn quá mặn hoặc chế biến sẵn đóng hộp',
+                    'Đồ uống nhiều đường tinh luyện, rượu bia',
+                    'Bỏ bữa sáng hoặc ăn quá no trước khi đi ngủ'
                 ],
-                defaultTasks: [
-                    { id: 1, text: 'Uống đủ 2 lít nước lọc chia đều trong ngày', done: false },
-                    { id: 2, text: 'Ăn ít nhất 2 phần rau xanh trong các bữa chính', done: false },
-                    { id: 3, text: 'Vận động thể chất nhẹ nhàng 30 phút', done: false },
-                    { id: 4, text: 'Duy trì giờ ăn uống điều độ, không bỏ bữa', done: false },
-                    { id: 5, text: 'Ngủ trước 23:00 và ngủ đủ 7 - 8 tiếng', done: false }
+                tasks: [
+                    'Uống đủ nước chia đều từng ngụm nhỏ cả ngày',
+                    'Ăn ít nhất 2 phần rau xanh trong các bữa chính',
+                    'Vận động thể chất nhẹ nhàng 30 phút',
+                    'Ăn uống đúng giờ, không bỏ bữa'
                 ]
             },
             gain: {
-                label: 'Tăng cân & Tăng cơ',
-                macroRatio: '30% Đạm • 45% Tinh bột • 25% Béo',
+                label: 'Tăng cân',
                 macros: { p: 0.30, c: 0.45, f: 0.25 },
                 recommend: [
-                    'Thịt bò, ức gà, cá, trứng nguyên quả, sữa tươi nguyên kem',
-                    'Tinh bột giàu năng lượng: Cơm trắng, khoai tây, bánh mì nguyên cám, chuối',
-                    'Chất béo lành mạnh: Bơ đậu phộng, hạt điều, phô mai, dầu oliu',
-                    'Bổ sung thêm 1-2 bữa phụ lành mạnh giữa các bữa chính'
+                    'Thịt bò, ức gà, trứng nguyên quả, sữa tươi nguyên kem',
+                    'Tinh bột giàu năng lượng: Cơm trắng, khoai tây, chuối',
+                    'Chất béo lành mạnh: Bơ đậu phộng, hạt điều, phô mai'
                 ],
                 avoid: [
-                    'Đồ ăn vặt nhiều dầu mỡ công nghiệp (tăng mỡ bụng thay vì tăng cơ)',
-                    'Nước ngọt có gas gây no ảo trước bữa ăn chính',
-                    'Thức khuya làm cơ thể tiêu hao năng lượng và khó phục hồi cơ',
-                    'Uống nhiều cà phê lúc đói làm giảm cảm giác thèm ăn'
+                    'Đồ ăn vặt nhiều dầu mỡ bẩn (gây tích mỡ bụng)',
+                    'Uống quá nhiều nước ngay trước bữa ăn gây no ảo',
+                    'Thức khuya làm cơ thể khó phục hồi và tổng hợp cơ'
                 ],
-                defaultTasks: [
-                    { id: 1, text: 'Ăn đủ 3 bữa chính + 2 bữa phụ giàu dinh dưỡng', done: false },
-                    { id: 2, text: 'Nạp đủ lượng Protein & Carb mục tiêu trong ngày', done: false },
-                    { id: 3, text: 'Tập kháng lực (Gym/Calisthenics) 45 phút kích thích cơ', done: false },
-                    { id: 4, text: 'Uống đủ 2 lít nước, tránh uống quá nhiều ngay trước bữa ăn', done: false },
-                    { id: 5, text: 'Ngủ sâu 8 tiếng để cơ thể tổng hợp cơ bắp tốt nhất', done: false }
+                tasks: [
+                    'Ăn đủ 3 bữa chính + 2 bữa phụ giàu dinh dưỡng',
+                    'Nạp đủ lượng Calo & Tinh bột mục tiêu trong ngày',
+                    'Tập kháng lực (Gym/Calisthenics) kích thích tăng cơ',
+                    'Ngủ sâu đủ 8 tiếng để cơ thể phục hồi'
                 ]
             }
         };
 
-        // Trạng thái mặc định ban đầu
-        let appState = {
+        // Hàm lấy chuỗi ngày YYYY-MM-DD theo múi giờ địa phương
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        // Trạng thái ứng dụng toàn cục
+        let currentTab = 'overview';
+        let selectedDate = getTodayStr();
+
+        let appData = {
             profile: {
                 gender: 'male',
                 age: 25,
@@ -629,567 +782,885 @@
                 activity: 1.375,
                 goal: 'maintain'
             },
-            foodLog: [],
-            checklist: JSON.parse(JSON.stringify(GOAL_NUTRITION_DATA.maintain.defaultTasks))
+            // Danh sách món ăn người dùng tự lưu dùng chung cho mọi ngày
+            savedFoods: [
+                { id: 101, name: 'Ức gà áp chảo + Cơm gạo lứt', cal: 410 },
+                { id: 102, name: 'Sữa chua Hy Lạp + Chuối', cal: 195 }
+            ],
+            // Dữ liệu từng ngày lưu theo key 'YYYY-MM-DD'
+            days: {}
         };
 
-        // Biến lưu kết quả tính toán hiện tại
-        let calculatedMetrics = {
-            bmi: 0,
-            bmr: 0,
-            tdee: 0,
-            targetCalories: 0,
-            protein: 0,
-            carbs: 0,
-            fat: 0
-        };
+        // Lấy hoặc khởi tạo dữ liệu của 1 ngày cụ thể
+        function getDayRecord(dateStr) {
+            if (!appData.days[dateStr]) {
+                const goal = appData.profile.goal || 'maintain';
+                appData.days[dateStr] = {
+                    weight: appData.profile.weight,
+                    foods: [],
+                    waterMl: 0,
+                    waterContexts: ['study_office'], // Mặc định ngồi học / làm việc
+                    checklist: GOAL_TEMPLATES[goal].tasks.map((text, idx) => ({
+                        id: Date.now() + idx,
+                        text,
+                        done: false
+                    }))
+                };
+            }
+            return appData.days[dateStr];
+        }
 
-        // ==========================================
-        // 2. KHỞI TẠO & QUẢN LÝ LOCALSTORAGE
-        // ==========================================
-        function loadState() {
+        // Lưu & Tải LocalStorage
+        function saveData() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (parsed.profile) appState.profile = { ...appState.profile, ...parsed.profile };
-                    if (Array.isArray(parsed.foodLog)) appState.foodLog = parsed.foodLog;
-                    if (Array.isArray(parsed.checklist)) appState.checklist = parsed.checklist;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('Lỗi lưu dữ liệu:', e);
+            }
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.profile) appData.profile = { ...appData.profile, ...parsed.profile };
+                    if (Array.isArray(parsed.savedFoods)) appData.savedFoods = parsed.savedFoods;
+                    if (parsed.days && typeof parsed.days === 'object') appData.days = parsed.days;
                 }
             } catch (e) {
-                console.error('Lỗi đọc localStorage:', e);
+                console.error('Lỗi đọc dữ liệu:', e);
             }
         }
 
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {
-                console.error('Lỗi lưu localStorage:', e);
-            }
-        }
-
-        // Hiển thị thông báo Toast thân thiện (không dùng alert)
-        function showToast(message, type = 'success') {
+        // Thông báo Toast
+        function showToast(msg, type = 'success') {
             const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const colors = type === 'success' 
-                ? 'bg-slate-900 text-white border-brand-500' 
-                : type === 'warning'
-                ? 'bg-amber-600 text-white border-amber-300'
-                : 'bg-rose-600 text-white border-rose-300';
+            const el = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-900 text-white border-brand-400'
+                     : type === 'water' ? 'bg-sky-900 text-white border-sky-400'
+                     : 'bg-amber-700 text-white border-amber-300';
+            const icon = type === 'water' ? 'fa-droplet text-sky-400' : 'fa-circle-check text-brand-400';
 
-            const icon = type === 'success' 
-                ? '<i class="fa-solid fa-circle-check text-brand-400"></i>' 
-                : '<i class="fa-solid fa-circle-exclamation"></i>';
+            el.className = `flex items-center gap-2 px-3.5 py-2.5 rounded-xl shadow-xl border-l-4 text-xs font-semibold transition-all duration-300 opacity-0 -translate-y-2 ${bg}`;
+            el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+            container.appendChild(el);
 
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-semibold transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
-            toast.innerHTML = `${icon}<span>${message}</span>`;
-            
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 250);
+            }, 2400);
         }
 
-        // ==========================================
-        // 3. TÍNH TOÁN CHỈ SỐ BMI, BMR, TDEE, MACROS
-        // ==========================================
-        function calculateMetrics() {
-            const { gender, age, weight, height, activity, goal } = appState.profile;
+        // =========================================================
+        // QUẢN LÝ NGÀY & DẢI CHỌN NGÀY NHANH (DATE STRIP)
+        // =========================================================
+        function formatDateLabel(dateStr) {
+            const today = getTodayStr();
+            const dToday = new Date(today + 'T00:00:00');
+            const dTarget = new Date(dateStr + 'T00:00:00');
+            const diffDays = Math.round((dTarget - dToday) / (1000 * 60 * 60 * 24));
 
-            // 1. Tính BMI
-            const heightInMeters = height / 100;
-            const bmi = weight / (heightInMeters * heightInMeters);
+            const [y, m, d] = dateStr.split('-');
+            const shortDate = `${d}/${m}`;
 
-            // 2. Tính BMR theo công thức Mifflin-St Jeor
-            let bmr = (10 * weight) + (6.25 * height) - (5 * age);
-            bmr += (gender === 'male') ? 5 : -161;
+            if (diffDays === 0) return `Hôm nay (${shortDate})`;
+            if (diffDays === -1) return `Hôm qua (${shortDate})`;
+            if (diffDays === 1) return `Ngày mai (${shortDate})`;
+            const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            return `${weekdays[dTarget.getDay()]}, ${d}/${m}/${y}`;
+        }
 
-            // 3. Tính TDEE
+        function selectDate(dateStr) {
+            selectedDate = dateStr;
+            getDayRecord(selectedDate); // Đảm bảo ngày này có dữ liệu khởi tạo
+            saveData();
+            renderAll();
+        }
+
+        function renderQuickDateStrip() {
+            const container = document.getElementById('quick-date-strip');
+            const todayStr = getTodayStr();
+            const baseDate = new Date(todayStr + 'T00:00:00');
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+            let html = '';
+            // Hiển thị 6 ngày trước + Hôm nay = 7 ngày gần nhất
+            for (let i = -6; i <= 0; i++) {
+                const d = new Date(baseDate);
+                d.setDate(baseDate.getDate() + i);
+                const offset = d.getTimezoneOffset() * 60000;
+                const dStr = new Date(d.getTime() - offset).toISOString().split('T')[0];
+
+                const isSelected = dStr === selectedDate;
+                const dayNum = d.getDate();
+                const dayLabel = i === 0 ? 'Nay' : dayNames[d.getDay()];
+
+                // Kiểm tra ngày này đã có dữ liệu ăn/uống chưa để hiện chấm xanh
+                const rec = appData.days[dStr];
+                const hasData = rec && (rec.foods.length > 0 || rec.waterMl > 0 || rec.checklist.some(t => t.done));
+
+                html += `
+                    <button type="button" onclick="selectDate('${dStr}')"
+                        class="flex flex-col items-center py-1.5 rounded-xl transition-all ${isSelected ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30' : 'bg-slate-50 hover:bg-slate-100 text-slate-600'}">
+                        <span class="text-[10px] font-semibold ${isSelected ? 'text-brand-100' : 'text-slate-400'}">${dayLabel}</span>
+                        <span class="text-xs font-extrabold mt-0.5">${dayNum}</span>
+                        <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasData ? (isSelected ? 'bg-amber-300' : 'bg-brand-500') : 'bg-transparent'}"></span>
+                    </button>
+                `;
+            }
+            container.innerHTML = html;
+
+            // Cập nhật text ngày ở Header & các thẻ
+            const label = formatDateLabel(selectedDate);
+            document.getElementById('header-selected-date-text').textContent = label;
+            document.getElementById('native-date-picker').value = selectedDate;
+            document.getElementById('overview-date-tag').textContent = label;
+            document.getElementById('food-date-label').textContent = label;
+            document.getElementById('water-date-label').textContent = label;
+            document.getElementById('checklist-date-label').textContent = label;
+        }
+
+        // =========================================================
+        // TÍNH TOÁN CHỈ SỐ CƠ THỂ, CALO & NƯỚC UỐNG
+        // =========================================================
+        function computeMetrics() {
+            const dayRec = getDayRecord(selectedDate);
+            const { gender, age, height, activity, goal } = appData.profile;
+            // Ưu tiên cân nặng ghi nhận của ngày đang chọn
+            const weight = dayRec.weight || appData.profile.weight;
+
+            const hMeters = height / 100;
+            const bmi = weight / (hMeters * hMeters);
+
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age) + (gender === 'male' ? 5 : -161);
             const tdee = bmr * activity;
 
-            // 4. Tính lượng Calo mục tiêu theo mong muốn (Giảm/Giữ/Tăng)
             let targetCalories = tdee;
-            if (goal === 'lose') {
-                targetCalories = Math.max(1200, tdee - 500); // Đảm bảo ngưỡng an toàn tối thiểu 1200 kcal
-            } else if (goal === 'gain') {
-                targetCalories = tdee + 500;
-            }
+            if (goal === 'lose') targetCalories = Math.max(1200, tdee - 500);
+            if (goal === 'gain') targetCalories = tdee + 500;
 
-            // 5. Tính Macros (1g Protein = 4kcal, 1g Carb = 4kcal, 1g Fat = 9kcal)
-            const goalConfig = GOAL_NUTRITION_DATA[goal];
-            const proteinKcal = targetCalories * goalConfig.macros.p;
-            const carbKcal = targetCalories * goalConfig.macros.c;
-            const fatKcal = targetCalories * goalConfig.macros.f;
+            const tpl = GOAL_TEMPLATES[goal];
+            const protein = Math.round((targetCalories * tpl.macros.p) / 4);
+            const carbs = Math.round((targetCalories * tpl.macros.c) / 4);
+            const fat = Math.round((targetCalories * tpl.macros.f) / 9);
 
-            calculatedMetrics = {
+            // Tính lượng nước mục tiêu: Cơ bản 35ml/kg + tổng nước cộng thêm theo ngữ cảnh hoạt động
+            const baseWater = Math.round(weight * 35);
+            const activeContexts = dayRec.waterContexts || [];
+            const extraWater = activeContexts.reduce((sum, ctxId) => {
+                const found = WATER_CONTEXTS.find(c => c.id === ctxId);
+                return sum + (found ? found.extraMl : 0);
+            }, 0);
+            const targetWater = baseWater + extraWater;
+
+            return {
+                weight,
                 bmi: Number(bmi.toFixed(1)),
                 bmr: Math.round(bmr),
                 tdee: Math.round(tdee),
                 targetCalories: Math.round(targetCalories),
-                protein: Math.round(proteinKcal / 4),
-                proteinKcal: Math.round(proteinKcal),
-                carbs: Math.round(carbKcal / 4),
-                carbKcal: Math.round(carbKcal),
-                fat: Math.round(fatKcal / 9),
-                fatKcal: Math.round(fatKcal)
+                protein,
+                carbs,
+                fat,
+                baseWater,
+                extraWater,
+                targetWater
             };
-
-            updateMetricsUI();
         }
 
-        function updateMetricsUI() {
-            const { bmi, bmr, tdee, targetCalories, protein, proteinKcal, carbs, carbKcal, fat, fatKcal } = calculatedMetrics;
-            const goal = appState.profile.goal;
-            const goalConfig = GOAL_NUTRITION_DATA[goal];
+        // =========================================================
+        // RENDER TAB 1: TỔNG QUAN & CHỈ SỐ
+        // =========================================================
+        function renderOverviewTab(metrics) {
+            const dayRec = getDayRecord(selectedDate);
+            const goal = appData.profile.goal;
+            const tpl = GOAL_TEMPLATES[goal];
 
-            // Cập nhật số liệu
-            document.getElementById('bmi-value').textContent = bmi.toFixed(1);
-            document.getElementById('bmr-value').textContent = bmr.toLocaleString('vi-VN');
-            document.getElementById('tdee-value').textContent = tdee.toLocaleString('vi-VN');
-            document.getElementById('target-calories').textContent = targetCalories.toLocaleString('vi-VN');
+            const consumedCal = dayRec.foods.reduce((s, f) => s + f.totalCal, 0);
+            const calPct = Math.min(100, Math.round((consumedCal / metrics.targetCalories) * 100));
 
-            // Phân loại BMI theo chuẩn IDI & WPRO cho người Châu Á
+            const consumedWater = dayRec.waterMl || 0;
+            const waterPct = Math.min(100, Math.round((consumedWater / metrics.targetWater) * 100));
+
+            document.getElementById('overview-goal-badge').innerHTML = `<i class="fa-solid fa-bullseye"></i> Mục tiêu: ${tpl.label}`;
+            document.getElementById('ov-cal-consumed').textContent = consumedCal.toLocaleString('vi-VN');
+            document.getElementById('ov-cal-target').textContent = metrics.targetCalories.toLocaleString('vi-VN');
+            document.getElementById('ov-cal-bar').style.width = `${calPct}%`;
+
+            document.getElementById('ov-water-consumed').textContent = consumedWater.toLocaleString('vi-VN');
+            document.getElementById('ov-water-target').textContent = metrics.targetWater.toLocaleString('vi-VN');
+            document.getElementById('ov-water-bar').style.width = `${waterPct}%`;
+
+            document.getElementById('ov-protein').textContent = metrics.protein;
+            document.getElementById('ov-carb').textContent = metrics.carbs;
+            document.getElementById('ov-fat').textContent = metrics.fat;
+
+            // BMI, BMR, TDEE
+            document.getElementById('bmi-value').textContent = metrics.bmi.toFixed(1);
+            document.getElementById('bmr-value').textContent = metrics.bmr.toLocaleString('vi-VN');
+            document.getElementById('tdee-value').textContent = metrics.tdee.toLocaleString('vi-VN');
+
             const bmiBadge = document.getElementById('bmi-badge');
-            const bmiDesc = document.getElementById('bmi-desc');
-            if (bmi < 18.5) {
+            if (metrics.bmi < 18.5) {
                 bmiBadge.textContent = 'Thiếu cân';
-                bmiBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700';
-                bmiDesc.textContent = 'Bạn nên bổ sung thêm dinh dưỡng để đạt cân nặng chuẩn.';
-            } else if (bmi < 23) {
+                bmiBadge.className = 'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700';
+            } else if (metrics.bmi < 23) {
                 bmiBadge.textContent = 'Bình thường';
-                bmiBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-700';
-                bmiDesc.textContent = 'Cân nặng lý tưởng theo chuẩn WHO Châu Á.';
-            } else if (bmi < 25) {
+                bmiBadge.className = 'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700';
+            } else if (metrics.bmi < 25) {
                 bmiBadge.textContent = 'Thừa cân nhẹ';
-                bmiBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
-                bmiDesc.textContent = 'Có dấu hiệu thừa cân nhẹ, nên kiểm soát calo nạp vào.';
+                bmiBadge.className = 'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700';
             } else {
                 bmiBadge.textContent = 'Béo phì';
-                bmiBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
-                bmiDesc.textContent = 'Cần xây dựng chế độ thâm hụt calo và vận động đều đặn.';
+                bmiBadge.className = 'inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
             }
 
-            // Cập nhật thông tin Mục tiêu & Macros
-            document.getElementById('goal-label-text').textContent = `Mục tiêu: ${goalConfig.label}`;
-            document.getElementById('macro-ratio-label').textContent = goalConfig.macroRatio;
+            // Đồng bộ form hồ sơ
+            const genderRadio = document.querySelector(`input[name="gender"][value="${appData.profile.gender}"]`);
+            if (genderRadio) genderRadio.checked = true;
+            document.getElementById('age').value = appData.profile.age;
+            document.getElementById('weight').value = metrics.weight;
+            document.getElementById('height').value = appData.profile.height;
+            document.getElementById('activity').value = appData.profile.activity;
+            const goalRadio = document.querySelector(`input[name="goal"][value="${goal}"]`);
+            if (goalRadio) goalRadio.checked = true;
 
-            document.getElementById('protein-pct').textContent = `${Math.round(goalConfig.macros.p * 100)}%`;
-            document.getElementById('protein-grams').textContent = protein;
-            document.getElementById('protein-kcal').textContent = proteinKcal.toLocaleString('vi-VN');
+            // Lời khuyên động
+            const diff = metrics.targetCalories - consumedCal;
+            const adviceBox = document.getElementById('advice-box');
+            if (consumedCal === 0) {
+                adviceBox.innerHTML = `<strong>Kế hoạch ${tpl.label}:</strong> Mục tiêu hôm nay là <strong>${metrics.targetCalories.toLocaleString('vi-VN')} kcal</strong> (gồm ${metrics.protein}g đạm). Hãy chia thành 3-4 bữa để hấp thu tốt nhất.`;
+            } else if (diff > 200) {
+                adviceBox.innerHTML = `Bạn còn thiếu <strong>${diff.toLocaleString('vi-VN')} kcal</strong> để đạt mục tiêu hôm nay. Hãy ưu tiên bổ sung thực phẩm giàu đạm và rau xanh ở bữa kế tiếp.`;
+            } else if (diff >= -150) {
+                adviceBox.innerHTML = `🎉 <strong>Rất chuẩn xác!</strong> Lượng Calo hôm nay (${consumedCal.toLocaleString('vi-VN')} kcal) đang bám sát mục tiêu đề ra.`;
+            } else {
+                adviceBox.innerHTML = `⚠️ Bạn đã nạp vượt <strong>${Math.abs(diff).toLocaleString('vi-VN')} kcal</strong> so với mục tiêu. Hãy hạn chế đồ ngọt tối nay và đi bộ nhẹ 30 phút nhé!`;
+            }
 
-            document.getElementById('carb-pct').textContent = `${Math.round(goalConfig.macros.c * 100)}%`;
-            document.getElementById('carb-grams').textContent = carbs;
-            document.getElementById('carb-kcal').textContent = carbKcal.toLocaleString('vi-VN');
-
-            document.getElementById('fat-pct').textContent = `${Math.round(goalConfig.macros.f * 100)}%`;
-            document.getElementById('fat-grams').textContent = fat;
-            document.getElementById('fat-kcal').textContent = fatKcal.toLocaleString('vi-VN');
-
-            // Cập nhật các phần phụ thuộc (Nhật ký calo & Lời khuyên)
-            updateFoodLogUI();
-            updateHealthAdviceUI();
+            document.getElementById('rec-foods').innerHTML = tpl.recommend.map(i => `<li>${i}</li>`).join('');
+            document.getElementById('avoid-foods').innerHTML = tpl.avoid.map(i => `<li>${i}</li>`).join('');
         }
 
-        // ==========================================
-        // 4. NHẬT KÝ THỰC PHẨM & CALO THỰC TẾ
-        // ==========================================
-        function renderQuickFoods() {
-            const container = document.getElementById('quick-foods-container');
-            container.innerHTML = VIETNAMESE_QUICK_FOODS.map((food, index) => `
-                <button type="button" onclick="addQuickFood(${index})"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 shadow-2xs transition-all active:scale-95">
-                    <span>${food.icon}</span>
-                    <span>${food.name}</span>
-                    <span class="text-[11px] font-bold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded-md">${food.cal}</span>
+        // =========================================================
+        // RENDER TAB 2: BỮA ĂN & MÓN ĂN TỰ LƯU
+        // =========================================================
+        function switchFoodLibrary(type) {
+            const btnMy = document.getElementById('btn-lib-my');
+            const btnVn = document.getElementById('btn-lib-vn');
+            const libMy = document.getElementById('lib-my-foods');
+            const libVn = document.getElementById('lib-vn-foods');
+
+            if (type === 'my-foods') {
+                btnMy.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-2xs transition-all';
+                btnVn.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+                libMy.classList.remove('hidden');
+                libVn.classList.add('hidden');
+            } else {
+                btnVn.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-2xs transition-all';
+                btnMy.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+                libVn.classList.remove('hidden');
+                libMy.classList.add('hidden');
+            }
+        }
+
+        function renderFoodTab(metrics) {
+            const dayRec = getDayRecord(selectedDate);
+            const consumed = dayRec.foods.reduce((s, f) => s + f.totalCal, 0);
+            const target = metrics.targetCalories;
+            const remaining = target - consumed;
+            const pct = Math.min(100, Math.round((consumed / target) * 100));
+
+            document.getElementById('food-tab-consumed').textContent = consumed.toLocaleString('vi-VN');
+            document.getElementById('food-tab-target').textContent = target.toLocaleString('vi-VN');
+            document.getElementById('food-tab-bar').style.width = `${pct}%`;
+
+            const badge = document.getElementById('food-tab-badge');
+            const bar = document.getElementById('food-tab-bar');
+            if (remaining >= 0) {
+                badge.textContent = `Còn thiếu ${remaining.toLocaleString('vi-VN')} kcal`;
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-700';
+                bar.className = 'h-full bg-brand-500 rounded-full transition-all duration-500';
+            } else {
+                badge.textContent = `Vượt ${Math.abs(remaining).toLocaleString('vi-VN')} kcal`;
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+                bar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+            }
+
+            // Render "Món của tôi"
+            document.getElementById('my-foods-count').textContent = appData.savedFoods.length;
+            const myFoodsContainer = document.getElementById('lib-my-foods');
+            if (appData.savedFoods.length === 0) {
+                myFoodsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có món tự lưu. Khi thêm món mới bên dưới, hãy tick chọn "Lưu vào danh sách Món của tôi".</p>`;
+            } else {
+                myFoodsContainer.innerHTML = appData.savedFoods.map(f => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0 pr-2">
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(f.name)}</div>
+                            <div class="text-[11px] font-semibold text-brand-600">${f.cal} kcal / phần</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="quickAddFoodItem('${escapeAttr(f.name)}', ${f.cal})"
+                                class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold active:scale-95 transition-all">
+                                + Ăn
+                            </button>
+                            <button type="button" onclick="deleteSavedFood(${f.id})" title="Xóa khỏi món của tôi"
+                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render "Món Việt có sẵn"
+            document.getElementById('lib-vn-foods').innerHTML = VIETNAMESE_FOODS.map(f => `
+                <button type="button" onclick="quickAddFoodItem('${escapeAttr(f.name)}', ${f.cal})"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-brand-50 text-slate-700 border border-slate-200 active:scale-95 transition-all">
+                    <span>${f.icon}</span>
+                    <span>${f.name}</span>
+                    <span class="text-[10px] font-bold text-brand-600">${f.cal}</span>
                 </button>
             `).join('');
+
+            // Render Nhật ký món đã ăn trong ngày
+            document.getElementById('logged-food-count').textContent = dayRec.foods.length;
+            const logList = document.getElementById('food-log-list');
+            if (dayRec.foods.length === 0) {
+                logList.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Chưa ghi nhận món ăn nào trong ngày này.</div>`;
+            } else {
+                logList.innerHTML = dayRec.foods.map(item => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="min-w-0 pr-2">
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(item.name)} <span class="text-slate-400 font-medium">(x${item.qty})</span></div>
+                            <div class="text-[10px] text-slate-400">${item.time} • ${item.calPerUnit} kcal/phần</div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-xs font-extrabold text-brand-600">+${item.totalCal} kcal</span>
+                            <button type="button" onclick="removeLoggedFood(${item.id})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
         }
 
-        function addQuickFood(index) {
-            const food = VIETNAMESE_QUICK_FOODS[index];
-            if (!food) return;
-
-            appState.foodLog.unshift({
+        function quickAddFoodItem(name, cal) {
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.foods.unshift({
                 id: Date.now() + Math.random(),
-                name: food.name,
+                name,
                 qty: 1,
-                calPerUnit: food.cal,
-                totalCal: food.cal,
+                calPerUnit: cal,
+                totalCal: cal,
                 time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
             });
-
-            saveState();
-            updateFoodLogUI();
-            updateHealthAdviceUI();
-            showToast(`Đã thêm "${food.name}" (+${food.cal} kcal)`);
+            saveData();
+            renderAll();
+            showToast(`Đã thêm "${name}" (+${cal} kcal)`);
         }
 
-        function removeFoodItem(id) {
-            appState.foodLog = appState.foodLog.filter(item => item.id !== id);
-            saveState();
-            updateFoodLogUI();
-            updateHealthAdviceUI();
-            showToast('Đã xóa món ăn khỏi nhật ký', 'warning');
+        function removeLoggedFood(id) {
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.foods = dayRec.foods.filter(f => f.id !== id);
+            saveData();
+            renderAll();
         }
 
-        function clearFoodLog() {
-            if (appState.foodLog.length === 0) return;
-            appState.foodLog = [];
-            saveState();
-            updateFoodLogUI();
-            updateHealthAdviceUI();
-            showToast('Đã làm trống nhật ký thực phẩm hôm nay');
+        function clearDayFoodLog() {
+            const dayRec = getDayRecord(selectedDate);
+            if (dayRec.foods.length === 0) return;
+            dayRec.foods = [];
+            saveData();
+            renderAll();
+            showToast('Đã xóa nhật ký món ăn ngày này', 'warning');
         }
 
-        function updateFoodLogUI() {
-            const listContainer = document.getElementById('food-log-list');
-            const totalConsumed = appState.foodLog.reduce((sum, item) => sum + item.totalCal, 0);
-            const target = calculatedMetrics.targetCalories;
-            const remaining = target - totalConsumed;
-            const percent = target > 0 ? Math.round((totalConsumed / target) * 100) : 0;
+        function deleteSavedFood(id) {
+            appData.savedFoods = appData.savedFoods.filter(f => f.id !== id);
+            saveData();
+            renderAll();
+            showToast('Đã xóa khỏi danh sách Món của tôi', 'warning');
+        }
 
-            // Cập nhật số liệu thanh tiến trình
-            document.getElementById('consumed-calories').textContent = totalConsumed.toLocaleString('vi-VN');
-            document.getElementById('progress-target-calories').textContent = target.toLocaleString('vi-VN');
-            document.getElementById('progress-max-label').textContent = `${target.toLocaleString('vi-VN')} kcal`;
-            document.getElementById('progress-percent-text').textContent = `${percent}% mục tiêu`;
-            document.getElementById('food-count').textContent = appState.foodLog.length;
+        // =========================================================
+        // RENDER TAB 3: NƯỚC UỐNG & BÙ KHOÁNG / ĐIỆN GIẢI
+        // =========================================================
+        function renderWaterTab(metrics) {
+            const dayRec = getDayRecord(selectedDate);
+            const currentMl = dayRec.waterMl || 0;
+            const targetMl = metrics.targetWater;
+            const pct = Math.min(100, Math.round((currentMl / targetMl) * 100));
 
-            const progressBar = document.getElementById('calories-progress-bar');
-            const statusBadge = document.getElementById('calories-status-badge');
-            const consumedText = document.getElementById('consumed-calories');
+            document.getElementById('water-current-val').textContent = currentMl.toLocaleString('vi-VN');
+            document.getElementById('water-target-val').textContent = targetMl.toLocaleString('vi-VN');
+            document.getElementById('water-percent-badge').textContent = `${pct}%`;
+            document.getElementById('water-progress-bar').style.width = `${pct}%`;
+            document.getElementById('water-formula-note').textContent =
+                `Cơ bản (35ml × ${metrics.weight}kg = ${metrics.baseWater.toLocaleString('vi-VN')}ml) + Hoạt động (+${metrics.extraWater}ml)`;
 
-            progressBar.style.width = `${Math.min(100, percent)}%`;
+            // Render các nút chọn ngữ cảnh hoạt động
+            const activeCtx = dayRec.waterContexts || [];
+            document.getElementById('water-contexts-grid').innerHTML = WATER_CONTEXTS.map(ctx => {
+                const isSelected = activeCtx.includes(ctx.id);
+                return `
+                    <button type="button" onclick="toggleWaterContext('${ctx.id}')"
+                        class="p-3 rounded-xl border text-left transition-all active:scale-95 ${isSelected ? 'bg-aqua-50 border-aqua-500 ring-1 ring-aqua-500' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <i class="fa-solid ${ctx.icon} ${isSelected ? 'text-aqua-600' : 'text-slate-400'}"></i>
+                            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${isSelected ? 'bg-aqua-600 text-white' : 'bg-slate-200 text-transparent'}">
+                                <i class="fa-solid fa-check"></i>
+                            </span>
+                        </div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">${ctx.label}</div>
+                        <div class="text-[10px] font-semibold ${isSelected ? 'text-aqua-700' : 'text-slate-500'} mt-0.5">${ctx.sub}</div>
+                    </button>
+                `;
+            }).join('');
 
-            if (remaining > 150) {
-                progressBar.className = 'h-full bg-brand-500 rounded-full transition-all duration-500 ease-out';
-                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700';
-                statusBadge.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> Còn thiếu ${remaining.toLocaleString('vi-VN')} kcal`;
-                consumedText.className = 'text-3xl font-extrabold text-brand-600';
-            } else if (remaining >= -150) {
-                progressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out';
-                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-                statusBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> Đạt chuẩn mục tiêu (${remaining >= 0 ? 'còn ' + remaining : 'vượt ' + Math.abs(remaining)} kcal)`;
-                consumedText.className = 'text-3xl font-extrabold text-emerald-600';
-            } else {
-                progressBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500 ease-out';
-                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
-                statusBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Vượt mức ${Math.abs(remaining).toLocaleString('vi-VN')} kcal`;
-                consumedText.className = 'text-3xl font-extrabold text-rose-600';
-            }
+            // Tư vấn Bù khoáng, Bù Ion & Điện giải thông minh theo hoạt động đã chọn
+            const hasGym = activeCtx.includes('gym_sports');
+            const hasHot = activeCtx.includes('outdoor_hot');
+            const hasLight = activeCtx.includes('light_exercise');
+            const hasOffice = activeCtx.includes('study_office');
 
-            // Render danh sách món đã ăn
-            if (appState.foodLog.length === 0) {
-                listContainer.innerHTML = `
-                    <div class="h-full min-h-[180px] flex flex-col items-center justify-center text-center p-4 text-slate-400">
-                        <i class="fa-solid fa-bowl-rice text-3xl mb-2 text-slate-300"></i>
-                        <p class="text-xs font-semibold text-slate-500">Chưa có món ăn nào được ghi nhận</p>
-                        <p class="text-[11px] mt-1">Hãy chọn nhanh món Việt bên trái hoặc nhập món ăn của bạn.</p>
+            const adviceCard = document.getElementById('electrolyte-advice-card');
+            const drinksList = document.getElementById('electrolyte-drinks-list');
+            const subtitle = document.getElementById('electrolyte-subtitle');
+
+            if (hasGym || hasHot) {
+                subtitle.textContent = 'Cảnh báo mất mồ hôi & điện giải cao';
+                adviceCard.className = 'bg-amber-50/90 border border-amber-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-2 leading-relaxed';
+                adviceCard.innerHTML = `
+                    <div class="font-bold text-amber-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Cần bù Natri (Na+), Kali (K+) & Magie (Mg2+)!
+                    </div>
+                    <p>Khi tập Gym, chạy bộ hoặc ở ngoài trời nắng nóng, cơ thể mất nhiều muối khoáng qua tuyến mồ hôi. Nếu chỉ uống nước lọc tinh khiết quá nhiều có thể gây loãng natri máu, dẫn đến chuột rút và uể oải.</p>
+                    <p><strong>Cách uống chuẩn:</strong> Uống 200ml trước vận động 20 phút, nhấp từng ngụm 100-150ml mỗi 15 phút trong lúc tập và bù điện giải ngay sau khi kết thúc.</p>
+                `;
+                drinksList.innerHTML = `
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">🥥</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước dừa tươi nguyên chất</div>
+                            <div class="text-[11px] text-slate-500">Giàu Kali & Magie tự nhiên giúp phục hồi cơ bắp cực nhanh.</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">⚡</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước bù điện giải / Bù Ion ít đường (Revive, Pocari, Oresol)</div>
+                            <div class="text-[11px] text-slate-500">Cân bằng áp suất thẩm thấu, chống chuột rút và kiệt sức.</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">🍋</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước chanh muối hồng Himalaya pha loãng</div>
+                            <div class="text-[11px] text-slate-500">Bổ sung Natri & Vitamin C hiệu quả, không lo nạp thừa calo.</div>
+                        </div>
                     </div>
                 `;
-                return;
-            }
-
-            listContainer.innerHTML = appState.foodLog.map(item => `
-                <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs hover:border-brand-300 transition-all">
-                    <div class="min-w-0 pr-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-slate-800 truncate">${escapeHTML(item.name)}</span>
-                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">x${item.qty}</span>
-                        </div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">
-                            <i class="fa-regular fa-clock mr-1"></i>${item.time} • ${item.calPerUnit} kcal/phần
+            } else if (hasLight) {
+                subtitle.textContent = 'Bổ sung khoáng nhẹ & duy trì bền bỉ';
+                adviceCard.className = 'bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-2 leading-relaxed';
+                adviceCard.innerHTML = `
+                    <div class="font-bold text-emerald-900">Bổ sung nước khoáng thiên nhiên & Vitamin</div>
+                    <p>Với cường độ đi bộ hoặc Yoga, bạn không mất quá nhiều muối nhưng vẫn cần duy trì độ ẩm cho khớp và cơ bắp. Nên ưu tiên nước khoáng thiên nhiên có chứa Bicarbonate và Canxi nhẹ.</p>
+                `;
+                drinksList.innerHTML = `
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">💧</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước khoáng thiên nhiên (Lavie, Vĩnh Hảo)</div>
+                            <div class="text-[11px] text-slate-500">Cung cấp vi khoáng thiết yếu mà không chứa calo.</div>
                         </div>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span class="text-sm font-extrabold text-brand-600">+${item.totalCal.toLocaleString('vi-VN')} <span class="text-[11px] font-medium text-slate-400">kcal</span></span>
-                        <button onclick="removeFoodItem(${item.id})" title="Xóa món này" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors">
-                            <i class="fa-solid fa-xmark"></i>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">🍊</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước lọc ngâm lát cam / dưa leo (Detox)</div>
+                            <div class="text-[11px] text-slate-500">Bổ sung Kali nhẹ và tạo hương vị dễ uống hơn.</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                subtitle.textContent = 'Chống mất nước âm thầm trong phòng lạnh';
+                adviceCard.className = 'bg-aqua-50/80 border border-aqua-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-2 leading-relaxed';
+                adviceCard.innerHTML = `
+                    <div class="font-bold text-aqua-900">${hasOffice ? 'Môi trường máy lạnh gây mất nước âm thầm!' : 'Duy trì nhịp uống nước đều đặn'}</div>
+                    <p>Khi ngồi học hoặc làm việc trong phòng điều hòa, không khí khô làm da và niêm mạc mất nước mà bạn không thấy khát. Thiếu 2% nước sẽ làm giảm khả năng tập trung và gây đau đầu.</p>
+                    <p><strong>Mẹo nhỏ:</strong> Đặt bình nước ngay trước mặt, uống từng ngụm nhỏ mỗi 30-45 phút thay vì uống 1 lần quá nhiều.</p>
+                `;
+                drinksList.innerHTML = `
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">🥤</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Nước lọc ấm hoặc nước khoáng nhẹ</div>
+                            <div class="text-[11px] text-slate-500">Giúp lưu thông máu lên não tốt hơn khi học tập/làm việc.</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="text-lg">🍵</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Trà xanh nhạt / Trà hoa cúc không đường</div>
+                            <div class="text-[11px] text-slate-500">Chống oxy hóa, giữ tỉnh táo nhẹ nhàng mà không gây mất nước như cà phê đặc.</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function addWater(ml) {
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.waterMl = (dayRec.waterMl || 0) + ml;
+            saveData();
+            renderAll();
+            showToast(`Đã uống thêm +${ml}ml nước`, 'water');
+        }
+
+        function addCustomWater() {
+            const input = document.getElementById('custom-water-input');
+            const val = parseInt(input.value, 10);
+            if (!val || val <= 0) return;
+            input.value = '';
+            addWater(val);
+        }
+
+        function resetDayWater() {
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.waterMl = 0;
+            saveData();
+            renderAll();
+            showToast('Đã đặt lại lượng nước ngày này về 0ml', 'warning');
+        }
+
+        function toggleWaterContext(ctxId) {
+            const dayRec = getDayRecord(selectedDate);
+            if (!Array.isArray(dayRec.waterContexts)) dayRec.waterContexts = [];
+            if (dayRec.waterContexts.includes(ctxId)) {
+                dayRec.waterContexts = dayRec.waterContexts.filter(id => id !== ctxId);
+            } else {
+                dayRec.waterContexts.push(ctxId);
+            }
+            saveData();
+            renderAll();
+        }
+
+        // =========================================================
+        // RENDER TAB 4: CHECKLIST & LỊCH SỬ NHIỀU NGÀY
+        // =========================================================
+        function renderGoalsAndHistoryTab() {
+            const dayRec = getDayRecord(selectedDate);
+            const list = dayRec.checklist || [];
+            const total = list.length;
+            const doneCount = list.filter(t => t.done).length;
+            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+            document.getElementById('checklist-percent-text').textContent = `${pct}% (${doneCount}/${total})`;
+            document.getElementById('checklist-bar').style.width = `${pct}%`;
+
+            const container = document.getElementById('checklist-items');
+            if (total === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có mục tiêu nào cho ngày này.</p>`;
+            } else {
+                container.innerHTML = list.map(task => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl border transition-all ${task.done ? 'bg-brand-50/60 border-brand-200' : 'bg-slate-50 border-slate-200/80'}">
+                        <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleDayTask(${task.id})"
+                                class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 shrink-0">
+                            <span class="text-xs font-semibold truncate ${task.done ? 'line-through text-slate-400' : 'text-slate-700'}">
+                                ${escapeHTML(task.text)}
+                            </span>
+                        </label>
+                        <button type="button" onclick="deleteDayTask(${task.id})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
                     </div>
-                </div>
-            `).join('');
-        }
-
-        // ==========================================
-        // 5. LỜI KHUYÊN SỨC KHỎE & GỢI Ý THỰC PHẨM
-        // ==========================================
-        function updateHealthAdviceUI() {
-            const goal = appState.profile.goal;
-            const goalData = GOAL_NUTRITION_DATA[goal];
-            const totalConsumed = appState.foodLog.reduce((sum, item) => sum + item.totalCal, 0);
-            const target = calculatedMetrics.targetCalories;
-            const diff = target - totalConsumed;
-
-            const adviceBox = document.getElementById('health-advice-box');
-            const adviceTitle = document.getElementById('advice-title');
-            const adviceContent = document.getElementById('advice-content');
-            const nextMealText = document.getElementById('next-meal-text');
-
-            // Phân tích lời khuyên động theo trạng thái nạp Calo
-            if (totalConsumed === 0) {
-                adviceBox.className = 'bg-brand-50/80 border border-brand-200 rounded-xl p-4 mb-5';
-                adviceTitle.textContent = `Kế hoạch cho mục tiêu: ${goalData.label}`;
-                adviceContent.textContent = `Bạn cần nạp khoảng ${target.toLocaleString('vi-VN')} kcal mỗi ngày (gồm ${calculatedMetrics.protein}g đạm). Hãy chia đều thành 3-4 bữa để cơ thể hấp thu tốt nhất và duy trì năng lượng ổn định.`;
-                nextMealText.textContent = goal === 'lose' ? 'Phở gà bỏ da hoặc Ức gà + Salad (~380 kcal)' : goal === 'gain' ? 'Cơm tấm sườn trứng + Sữa tươi (~720 kcal)' : 'Cơm gạo lứt + Cá hồi áp chảo (~500 kcal)';
-            } else if (diff > 400) {
-                adviceBox.className = 'bg-brand-50/80 border border-brand-200 rounded-xl p-4 mb-5';
-                adviceTitle.textContent = `Bạn còn thiếu ${diff.toLocaleString('vi-VN')} kcal để đạt mục tiêu`;
-                adviceContent.textContent = goal === 'lose'
-                    ? `Bạn đang kiểm soát calo rất tốt! Tuy nhiên đừng để cơ thể quá đói gây mất cơ. Hãy bổ sung thêm thực phẩm giàu đạm và chất xơ cho bữa tiếp theo.`
-                    : `Cơ thể bạn vẫn cần thêm năng lượng để đảm bảo không bị sụt cân/mất cơ. Hãy ưu tiên nạp thêm tinh bột tốt và protein.`;
-                nextMealText.textContent = diff > 700 ? '1 tô Phở bò + 1 quả Chuối (~550 kcal)' : '150g Ức gà luộc + 1 củ Khoai lang (~370 kcal)';
-            } else if (diff >= -150) {
-                adviceBox.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-5';
-                adviceTitle.textContent = 'Tuyệt vời! Lượng Calo hôm nay rất lý tưởng';
-                adviceContent.textContent = `Bạn đã nạp ${totalConsumed.toLocaleString('vi-VN')} kcal, bám sát mục tiêu ${target.toLocaleString('vi-VN')} kcal. Hãy duy trì uống đủ nước lọc và nghỉ ngơi hợp lý để cơ thể phục hồi.`;
-                nextMealText.textContent = 'Đã đủ năng lượng — Chỉ nên uống nước lọc hoặc trà thảo mộc';
-            } else {
-                const over = Math.abs(diff);
-                adviceBox.className = 'bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5';
-                adviceTitle.textContent = `Cảnh báo: Bạn đã nạp vượt ${over.toLocaleString('vi-VN')} kcal`;
-                adviceContent.textContent = goal === 'gain'
-                    ? `Bạn đang nạp dư calo so với kế hoạch tăng cân. Nếu là calo từ thực phẩm lành mạnh thì vẫn tốt, nhưng hãy hạn chế đồ ngọt/dầu mỡ để tránh tích mỡ thừa.`
-                    : `Bạn đã vượt ngưỡng calo mục tiêu hôm nay. Đừng quá lo lắng, hãy ngưng ăn vặt buổi tối và đi bộ nhẹ nhàng khoảng 30-45 phút để tiêu hao bớt ~200 kcal nhé!`;
-                nextMealText.textContent = 'Nên đi bộ nhanh 30 phút & uống nước lọc';
+                `).join('');
             }
 
-            // Render danh sách thực phẩm nên ăn & nên hạn chế
-            document.getElementById('recommended-foods-list').innerHTML = goalData.recommend.map(item => `
-                <li class="flex items-start gap-2">
-                    <i class="fa-solid fa-check text-emerald-600 mt-1 shrink-0"></i>
-                    <span>${item}</span>
-                </li>
-            `).join('');
+            // Render Lịch sử các ngày đã ghi nhận (Sắp xếp mới nhất lên đầu)
+            const allDates = Object.keys(appData.days).sort((a, b) => b.localeCompare(a));
+            document.getElementById('history-days-count').textContent = `${allDates.length} ngày`;
 
-            document.getElementById('avoid-foods-list').innerHTML = goalData.avoid.map(item => `
-                <li class="flex items-start gap-2">
-                    <i class="fa-solid fa-xmark text-rose-500 mt-1 shrink-0"></i>
-                    <span>${item}</span>
-                </li>
-            `).join('');
-        }
+            const historyContainer = document.getElementById('history-list');
+            historyContainer.innerHTML = allDates.map(dStr => {
+                const rec = appData.days[dStr];
+                const cal = rec.foods.reduce((s, f) => s + f.totalCal, 0);
+                const water = rec.waterMl || 0;
+                const w = rec.weight || appData.profile.weight;
+                const tTotal = rec.checklist.length;
+                const tDone = rec.checklist.filter(t => t.done).length;
+                const isCurrent = dStr === selectedDate;
 
-        // ==========================================
-        // 6. CHECKLIST MỤC TIÊU TĂNG/GIẢM CÂN
-        // ==========================================
-        function renderChecklist() {
-            const container = document.getElementById('checklist-items');
-            const total = appState.checklist.length;
-            const completed = appState.checklist.filter(t => t.done).length;
-            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-            document.getElementById('checklist-percent').textContent = `${percent}% (${completed}/${total})`;
-            document.getElementById('checklist-progress-bar').style.width = `${percent}%`;
-
-            if (total === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-8 text-slate-400 text-xs">
-                        <p>Chưa có mục tiêu nào. Hãy thêm thói quen mới ở ô phía trên!</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = appState.checklist.map(task => `
-                <div class="group flex items-center justify-between p-3 rounded-xl border transition-all ${task.done ? 'bg-brand-50/50 border-brand-200/80' : 'bg-white border-slate-200/80 hover:border-brand-300'}">
-                    <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
-                        <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${task.id})"
-                            class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0">
-                        <span class="text-xs sm:text-sm font-medium transition-all truncate ${task.done ? 'line-through text-slate-400' : 'text-slate-700'}">
-                            ${escapeHTML(task.text)}
-                        </span>
-                    </label>
-                    <button onclick="deleteTask(${task.id})" title="Xóa mục tiêu"
-                        class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors shrink-0 ml-2">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
+                return `
+                    <button type="button" onclick="selectDate('${dStr}'); switchTab('overview');"
+                        class="w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between ${isCurrent ? 'bg-brand-50/70 border-brand-400 ring-1 ring-brand-400' : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80'}">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold text-slate-900">${formatDateLabel(dStr)}</span>
+                                ${isCurrent ? '<span class="px-1.5 py-0.5 text-[9px] font-bold bg-brand-600 text-white rounded">Đang xem</span>' : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 mt-1">
+                                <span><i class="fa-solid fa-fire text-amber-500 mr-1"></i><strong>${cal.toLocaleString('vi-VN')}</strong> kcal</span>
+                                <span><i class="fa-solid fa-droplet text-sky-500 mr-1"></i><strong>${water.toLocaleString('vi-VN')}</strong> ml</span>
+                                <span><i class="fa-solid fa-weight-scale text-emerald-600 mr-1"></i><strong>${w}</strong> kg</span>
+                                <span><i class="fa-solid fa-check-double text-indigo-500 mr-1"></i>${tDone}/${tTotal}</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
                     </button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
-        function toggleTask(id) {
-            const task = appState.checklist.find(t => t.id === id);
+        function toggleDayTask(id) {
+            const dayRec = getDayRecord(selectedDate);
+            const task = dayRec.checklist.find(t => t.id === id);
             if (task) {
                 task.done = !task.done;
-                saveState();
-                renderChecklist();
-                if (task.done) {
-                    const allDone = appState.checklist.every(t => t.done);
-                    if (allDone && appState.checklist.length > 0) {
-                        showToast('Chúc mừng! Bạn đã hoàn thành 100% mục tiêu hôm nay! 🎉');
-                    }
+                saveData();
+                renderAll();
+                if (task.done && dayRec.checklist.every(t => t.done)) {
+                    showToast('Tuyệt vời! Bạn đã hoàn thành 100% mục tiêu ngày này! 🎉');
                 }
             }
         }
 
-        function deleteTask(id) {
-            appState.checklist = appState.checklist.filter(t => t.id !== id);
-            saveState();
-            renderChecklist();
-        }
-
-        function uncheckAllTasks() {
-            appState.checklist.forEach(t => t.done = false);
-            saveState();
-            renderChecklist();
-            showToast('Đã làm mới trạng thái checklist cho ngày mới');
+        function deleteDayTask(id) {
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.checklist = dayRec.checklist.filter(t => t.id !== id);
+            saveData();
+            renderAll();
         }
 
         function resetChecklistDefaults() {
-            const goal = appState.profile.goal;
-            appState.checklist = JSON.parse(JSON.stringify(GOAL_NUTRITION_DATA[goal].defaultTasks));
-            saveState();
-            renderChecklist();
-            showToast(`Đã tải checklist gợi ý cho mục tiêu ${GOAL_NUTRITION_DATA[goal].label}`);
+            const dayRec = getDayRecord(selectedDate);
+            const goal = appData.profile.goal;
+            dayRec.checklist = GOAL_TEMPLATES[goal].tasks.map((text, idx) => ({
+                id: Date.now() + idx,
+                text,
+                done: false
+            }));
+            saveData();
+            renderAll();
+            showToast('Đã tải lại checklist gợi ý mẫu');
         }
 
-        // ==========================================
-        // 7. SỰ KIỆN FORM & TIỆN ÍCH KHÁC
-        // ==========================================
-        function syncFormWithState() {
-            const { gender, age, weight, height, activity, goal } = appState.profile;
-            
-            const genderRadio = document.querySelector(`input[name="gender"][value="${gender}"]`);
-            if (genderRadio) genderRadio.checked = true;
+        // =========================================================
+        // CHUYỂN TAB BOTTOM NAVIGATION & SAO LƯU JSON
+        // =========================================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            const activeView = document.getElementById(`tab-${tabName}`);
+            if (activeView) activeView.classList.remove('hidden');
 
-            document.getElementById('age').value = age;
-            document.getElementById('weight').value = weight;
-            document.getElementById('height').value = height;
-            document.getElementById('activity').value = activity;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-600 font-bold bg-brand-50/70 transition-all';
+                } else {
+                    btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-600 font-medium transition-all';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
 
-            const goalRadio = document.querySelector(`input[name="goal"][value="${goal}"]`);
-            if (goalRadio) goalRadio.checked = true;
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+        }
+
+        function exportDataJSON() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nutriviet-backup-${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải file sao lưu JSON về máy');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && imported.profile && imported.days) {
+                        appData = imported;
+                        saveData();
+                        renderAll();
+                        closeBackupModal();
+                        showToast('Khôi phục dữ liệu thành công!');
+                    } else {
+                        showToast('File sao lưu không đúng định dạng', 'warning');
+                    }
+                } catch (err) {
+                    showToast('Lỗi đọc file sao lưu', 'warning');
+                }
+            };
+            reader.readAsText(file);
         }
 
         function resetAllData() {
             localStorage.removeItem(STORAGE_KEY);
-            appState = {
-                profile: {
-                    gender: 'male',
-                    age: 25,
-                    weight: 65,
-                    height: 170,
-                    activity: 1.375,
-                    goal: 'maintain'
-                },
-                foodLog: [],
-                checklist: JSON.parse(JSON.stringify(GOAL_NUTRITION_DATA.maintain.defaultTasks))
+            appData = {
+                profile: { gender: 'male', age: 25, weight: 65, height: 170, activity: 1.375, goal: 'maintain' },
+                savedFoods: [
+                    { id: 101, name: 'Ức gà áp chảo + Cơm gạo lứt', cal: 410 },
+                    { id: 102, name: 'Sữa chua Hy Lạp + Chuối', cal: 195 }
+                ],
+                days: {}
             };
-            syncFormWithState();
-            calculateMetrics();
-            renderChecklist();
-            showToast('Đã đặt lại toàn bộ dữ liệu về mặc định');
+            selectedDate = getTodayStr();
+            getDayRecord(selectedDate);
+            saveData();
+            renderAll();
+            closeBackupModal();
+            showToast('Đã đặt lại toàn bộ dữ liệu');
         }
 
+        // Tiện ích chống XSS
         function escapeHTML(str) {
             const div = document.createElement('div');
             div.textContent = str;
             return div.innerHTML;
         }
+        function escapeAttr(str) {
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
 
-        // Lắng nghe sự kiện Submit Form Chỉ số cá nhân
+        // Render tổng hợp toàn bộ giao diện
+        function renderAll() {
+            renderQuickDateStrip();
+            const metrics = computeMetrics();
+            renderOverviewTab(metrics);
+            renderFoodTab(metrics);
+            renderWaterTab(metrics);
+            renderGoalsAndHistoryTab();
+        }
+
+        // =========================================================
+        // LẮNG NGHE SỰ KIỆN FORM & KHỞI CHẠY
+        // =========================================================
+        document.getElementById('native-date-picker').addEventListener('change', function(e) {
+            if (e.target.value) selectDate(e.target.value);
+        });
+
         document.getElementById('profile-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            
-            const prevGoal = appState.profile.goal;
+            const prevGoal = appData.profile.goal;
             const newGoal = document.querySelector('input[name="goal"]:checked').value;
+            const newWeight = parseFloat(document.getElementById('weight').value) || 65;
 
-            appState.profile = {
+            appData.profile = {
                 gender: document.querySelector('input[name="gender"]:checked').value,
                 age: parseInt(document.getElementById('age').value, 10) || 25,
-                weight: parseFloat(document.getElementById('weight').value) || 65,
+                weight: newWeight,
                 height: parseFloat(document.getElementById('height').value) || 170,
                 activity: parseFloat(document.getElementById('activity').value) || 1.375,
                 goal: newGoal
             };
 
-            // Nếu người dùng đổi mục tiêu (VD từ Giữ cân -> Giảm cân), cập nhật checklist gợi ý tương ứng
-            if (prevGoal !== newGoal) {
-                appState.checklist = JSON.parse(JSON.stringify(GOAL_NUTRITION_DATA[newGoal].defaultTasks));
-                renderChecklist();
+            // Cập nhật cân nặng cho riêng ngày đang chọn
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.weight = newWeight;
+
+            // Nếu đổi mục tiêu, cập nhật checklist mẫu cho ngày đang chọn nếu chưa tick gì
+            if (prevGoal !== newGoal && !dayRec.checklist.some(t => t.done)) {
+                dayRec.checklist = GOAL_TEMPLATES[newGoal].tasks.map((text, idx) => ({
+                    id: Date.now() + idx,
+                    text,
+                    done: false
+                }));
             }
 
-            saveState();
-            calculateMetrics();
-            showToast('Đã cập nhật chỉ số cơ thể & mục tiêu Calo!');
+            saveData();
+            renderAll();
+            showToast('Đã lưu hồ sơ & cập nhật chỉ số ngày này!');
         });
 
-        // Lắng nghe sự kiện thêm món ăn tùy chỉnh
         document.getElementById('food-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            
-            const nameInput = document.getElementById('food-name');
-            const qtyInput = document.getElementById('food-qty');
-            const calInput = document.getElementById('food-cal');
+            const nameEl = document.getElementById('food-name');
+            const qtyEl = document.getElementById('food-qty');
+            const calEl = document.getElementById('food-cal');
+            const saveCheck = document.getElementById('save-to-my-foods');
 
-            const name = nameInput.value.trim();
-            const qty = parseFloat(qtyInput.value) || 1;
-            const calPerUnit = parseInt(calInput.value, 10) || 0;
+            const name = nameEl.value.trim();
+            const qty = parseFloat(qtyEl.value) || 1;
+            const cal = parseInt(calEl.value, 10) || 0;
+            if (!name || cal <= 0) return;
 
-            if (!name || calPerUnit <= 0) return;
+            const totalCal = Math.round(qty * cal);
+            const dayRec = getDayRecord(selectedDate);
 
-            const totalCal = Math.round(qty * calPerUnit);
-
-            appState.foodLog.unshift({
+            dayRec.foods.unshift({
                 id: Date.now() + Math.random(),
-                name: name,
-                qty: qty,
-                calPerUnit: calPerUnit,
-                totalCal: totalCal,
+                name,
+                qty,
+                calPerUnit: cal,
+                totalCal,
                 time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
             });
 
-            nameInput.value = '';
-            qtyInput.value = '1';
-            calInput.value = '';
+            // Nếu người dùng chọn lưu vào danh sách món riêng
+            if (saveCheck.checked) {
+                const exists = appData.savedFoods.some(f => f.name.toLowerCase() === name.toLowerCase());
+                if (!exists) {
+                    appData.savedFoods.unshift({
+                        id: Date.now() + 1,
+                        name,
+                        cal
+                    });
+                }
+            }
 
-            saveState();
-            updateFoodLogUI();
-            updateHealthAdviceUI();
+            nameEl.value = '';
+            qtyEl.value = '1';
+            calEl.value = '';
+            saveCheck.checked = false;
+
+            saveData();
+            renderAll();
             showToast(`Đã thêm "${name}" (+${totalCal} kcal)`);
         });
 
-        // Lắng nghe sự kiện thêm nhiệm vụ mới vào Checklist
         document.getElementById('checklist-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const input = document.getElementById('new-task-input');
             const text = input.value.trim();
             if (!text) return;
 
-            appState.checklist.push({
+            const dayRec = getDayRecord(selectedDate);
+            dayRec.checklist.push({
                 id: Date.now() + Math.random(),
-                text: text,
+                text,
                 done: false
             });
 
             input.value = '';
-            saveState();
-            renderChecklist();
-            showToast('Đã thêm mục tiêu mới vào checklist');
+            saveData();
+            renderAll();
+            showToast('Đã thêm mục tiêu mới');
         });
 
-        // Khởi chạy ứng dụng khi tải trang xong
         window.addEventListener('DOMContentLoaded', () => {
-            // Hiển thị ngày hiện tại
-            const today = new Date();
-            const options = { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' };
-            document.getElementById('date-text').textContent = today.toLocaleDateString('vi-VN', options);
-
-            loadState();
-            syncFormWithState();
-            renderQuickFoods();
-            calculateMetrics();
-            renderChecklist();
+            loadData();
+            selectedDate = getTodayStr();
+            getDayRecord(selectedDate);
+            saveData();
+            renderAll();
         });
     </script>
 </body>
